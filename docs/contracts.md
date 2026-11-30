@@ -24,6 +24,23 @@ controller and transfer methods are explicit interface stubs. The test-only C
 PING peer uses cJSON to handle fixtures; strict C JSON parsing and state dispatch
 remain M1 work. It cannot authenticate or authorize any resource.
 
+The preceding paragraph describes the frozen M0 tag. The current M1 checkout
+implements the real listener/dispatcher, connection/controller, registration,
+login/logout, directory navigation/creation, STAT and persistence. See
+tests/results/m1.md. ACL read checks and reservations support this slice;
+ACL editing, audit listing, search, other mutations, transfers and panels remain
+M2. Known M2 commands currently return INVALID_STATE after normal envelope,
+authentication and schema validation. No M2 command reports fake success.
+
+M1 schema correction for review: Volume I §3.1 specifies 8–128 UTF-8 **bytes**
+for passwords. The M0 generator accidentally required 8 characters. M1 uses
+`minLength: 1` plus `x-minUtf8Bytes: 8` and retains the 128-byte maximum. Both
+runtime validators and integration tests cover a four-character/eight-byte
+password. This restores the documented baseline; no wire format changes.
+On 2026-11-30 (Asia/Saigon), the user explicitly confirmed group agreement to
+this correction. The source volumes already specify UTF-8 bytes, so their
+normative behavior is unchanged. The original M0 tag is not moved.
+
 ## C ownership and locks
 
 - `Frame.payload` is owned by the Frame; `frame_free` releases and zeroes it.
@@ -83,7 +100,7 @@ publish without overwrite. Folder retry state stores no credentials.
 | Bảo review | Group agreement confirmed by user, 2026-11-30 |
 | Đức review | Group agreement confirmed by user, 2026-11-30 |
 | `fsp-contract-v1` tag | Authorized by user after group agreement; points to the final handover commit |
-| M1 | Real PING → REGISTER → LOGIN → MKDIR → LIST → CD/PWD → LOGOUT |
+| M1 | Real workflow implemented; see current test evidence in tests/results/m1.md |
 | M2 | Real features, transfers, folder walker and all panels |
 | M3 | P0 S01–S22 acceptance evidence, P1 separately recorded |
 | M4 | Clean clone, two clients, live demo and checkpoint2-demo release |

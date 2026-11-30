@@ -12,9 +12,10 @@
         },
         "password": {
           "type": "string",
-          "minLength": 8,
+          "minLength": 1,
           "maxLength": 128,
-          "x-maxUtf8Bytes": 128
+          "x-maxUtf8Bytes": 128,
+          "x-minUtf8Bytes": 8
         }
       },
       "required": [
@@ -51,9 +52,10 @@
         },
         "password": {
           "type": "string",
-          "minLength": 8,
+          "minLength": 1,
           "maxLength": 128,
-          "x-maxUtf8Bytes": 128
+          "x-maxUtf8Bytes": 128,
+          "x-minUtf8Bytes": 8
         }
       },
       "required": [

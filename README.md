@@ -4,10 +4,41 @@ C11/Linux server and Python 3.10+/Tkinter client using the custom FSP/1 TCP
 protocol. Ownership: Dương (network/transfers), Bảo (auth/ACL/audit), Đức
 (resources/DB/main GUI).
 
-This checkout contains the **M0 contract package**. Real authentication,
-resource handlers, the production listener and GUI are M1/M2 deliverables.
-Python connection/controller/transfer classes currently expose explicit
-`NotImplementedError` interfaces. Test mocks are never production handlers.
+This checkout implements the **M1 real-server workflow**: PING, REGISTER, LOGIN,
+MKDIR, LIST, CD/PWD, STAT and LOGOUT. The C server uses bounded pthread workers,
+SQLite persistence and salted PBKDF2 credentials. The Python connection and
+controller are implemented. File transfer and the full Tkinter GUI remain M2
+deliverables; TransferService still has explicit NotImplementedError methods.
+The production server never links test mocks.
+
+## Run M1
+
+Install dependencies below, then:
+
+```sh
+make server
+./build/fsp_server --host 127.0.0.1 --port 9090 --data-dir ./data
+```
+
+In another terminal:
+
+```sh
+python3 -m client.cli --host 127.0.0.1 --port 9090
+# Or demonstrate the complete workflow with two newly created demo accounts:
+python3 -m scripts.demo_m1 --host 127.0.0.1 --port 9090
+make test
+```
+
+Use two CLI terminals to see independent users/CWD; a second login to the same
+account is rejected. CLI commands: register/login (password prompted), ping,
+mkdir, ls, cd, pwd, stat, logout, quit. Demo accounts use random credentials that
+are not printed or cached; use a disposable data directory for demos.
+The server prints `READY <port>` only after successful initialization/listen.
+`--port 0` chooses a test port. SIGINT/SIGTERM shuts down and drains all workers.
+Runtime defaults match config/server.example.conf; the executable uses CLI
+overrides, and does not load this example file as a runtime configuration file.
+
+M1 results and scope: [M1 verification](tests/results/m1.md).
 
 ## Run M0
 
@@ -45,6 +76,6 @@ Regenerate derived C constants/error mapping and schemas with `make generate`;
 changes to the generator together with the emitted schema. All contract changes
 require synchronized C/Python tests and the team's agreement.
 
-`make server` and `make test` intentionally fail with an M1-pending message
-until real `server/src/main.c` and handlers exist. They never build the M0 mock
-as `fsp_server`. `make clean` removes only `build/`.
+`make test` builds the real server and the separate contract peer, checks generated
+artifacts and runs all tests. The integration suite uses temporary data and real
+localhost TCP, with no mocks in the workflow. `make clean` removes only `build/`.

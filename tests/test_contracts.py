@@ -77,6 +77,10 @@ class SchemaContractTests(unittest.TestCase):
             args['size']=size
             with self.subTest(size=size), self.assertRaises(ProtocolError):
                 wire.validate_schema(args,wire.COMMANDS['UPLOAD_INIT']['args'])
+        credentials=wire.COMMANDS['REGISTER']['args']
+        wire.validate_schema({'username':'alice','password':'é'*4},credentials)
+        with self.assertRaises(ProtocolError):
+            wire.validate_schema({'username':'alice','password':'é'*3},credentials)
 
     def test_strict_json_rejects_invalid_lexical_values(self):
         invalid=[b'{"rid":1,"rid":2}',b'{"n":1.0}',b'{"n":1e0}',b'{"n":-0}',
@@ -129,7 +133,8 @@ class SchemaContractTests(unittest.TestCase):
             for name in names: self.assertTrue(callable(getattr(cls,name)))
         intent=UploadIntent('/a',0,'0'*64)
         self.assertIs(UncertainUploadError(intent,'unknown').intent,intent)
-        with self.assertRaises(NotImplementedError): FspConnection().connect('127.0.0.1',9090)
+        from client.errors import TransportError
+        with self.assertRaises(TransportError): FspConnection().request('PING', {})
 
 
 class HeaderContractTests(unittest.TestCase):

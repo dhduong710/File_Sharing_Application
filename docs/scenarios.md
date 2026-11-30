@@ -25,3 +25,19 @@ reservations, no partial final files, empty directories and manifest retries.
 Auth/ACL/ops/search/GUI/P1 scenarios are NOT RUN at M0. Record actual PASS/FAIL/
 NOT RUN per scenario at later gates; never substitute a mocked result. Fault
 injection stays in tests. Production release may not link tests/mocks.
+
+## M1 coverage
+
+The real C server and Python client now pass the M1 workflow. Details and actual
+commands are recorded in tests/results/m1.md. Integration tests cover account
+uniqueness, password hashing, atomic duplicate-login rejection, independent CWD,
+EOF cleanup, authenticated navigation, paging/guards, direct-grant anchor
+boundaries, malformed request isolation and graceful shutdown of 32 workers.
+
+S05 and S13 have real workflow coverage. S01/S06/S07/S12/S21 have supporting
+coverage; this is not a claim that their complete transfer-related or timeout
+acceptance criteria pass. Server idle expiration at 120 s has not been observed
+in a wall-clock test; absolute I/O deadline and client slow-trickle/cancellation
+tests exercise the timeout mechanisms. M1 startup tests verify staging/orphan
+cleanup and fail-closed missing references, but do not claim full S23 crash
+injection coverage. GUI layout, file transfer and complete S01–S22 remain M2/M3.

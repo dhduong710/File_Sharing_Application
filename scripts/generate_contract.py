@@ -72,7 +72,9 @@ def schemas():
     d={}
     def add(op,a=None,o=None):
         d[op]={'args':obj() if a is None else a,'ok_data':obj() if o is None else o}
-    credentials=args(dict(username=user,password=string(8,128)))
+    # Volume I §3.1 measures passwords in UTF-8 bytes, not characters.
+    password={**string(1,128), 'x-minUtf8Bytes':8}
+    credentials=args(dict(username=user,password=password))
     add('REGISTER',credentials,obj(dict(user_id=ident)))
     add('LOGIN',credentials,obj(dict(user_id=ident,username=user,session_id=string(16,16,'^(?!0{16}$)[0-9a-f]{16}$'),cwd=path)))
     add('LOGOUT'); add('PING')

@@ -194,6 +194,8 @@ def validate_schema(value, schema: dict) -> None:
             raise ProtocolError('String length outside schema range')
         if len(value.encode('utf-8')) > schema.get('x-maxUtf8Bytes', len(value.encode('utf-8'))):
             raise ProtocolError('UTF-8 byte limit exceeded')
+        if len(value.encode('utf-8')) < schema.get('x-minUtf8Bytes', 0):
+            raise ProtocolError('UTF-8 byte minimum not met')
         if 'pattern' in schema and re.fullmatch(schema['pattern'], value) is None:
             raise ProtocolError('Invalid string format')
 

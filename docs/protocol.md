@@ -42,7 +42,10 @@ Reject duplicate keys, invalid UTF-8/surrogates, escaped NUL, trailing data,
 nesting deeper than 16, fractional/exponent/negative integer tokens, and numeric
 overflow. Booleans are not integers. Byte limits apply to UTF-8 encoding, not
 Python character counts. Unknown fields and incomplete guards are invalid.
-The schema uses JSON Schema Draft 7 plus the runtime `x-maxUtf8Bytes` annotation.
+The schema uses JSON Schema Draft 7 plus runtime UTF-8 byte annotations
+`x-minUtf8Bytes` and `x-maxUtf8Bytes`. Passwords are 8–128 UTF-8 bytes; the M1
+correction replaces M0's accidental 8-character minimum. No header, operation,
+field name or numeric limit changes. The original M0 tag remains immutable.
 Syntax validation does not authorize a path or replace state/ACL validation.
 
 | State | Accepted input |
