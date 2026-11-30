@@ -1,0 +1,11 @@
+/build/
+/data/
+/.venv/
+__pycache__/
+*.py[cod]
+*.part
+*.db
+*.db-wal
+*.db-shm
+/tests/fixtures/generated/
+

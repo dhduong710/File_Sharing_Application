@@ -1,0 +1,2027 @@
+{
+  "REGISTER": {
+    "args": {
+      "type": "object",
+      "properties": {
+        "username": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 32,
+          "x-maxUtf8Bytes": 32,
+          "pattern": "^[a-z0-9_]{3,32}$"
+        },
+        "password": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 128,
+          "x-maxUtf8Bytes": 128
+        }
+      },
+      "required": [
+        "username",
+        "password"
+      ],
+      "additionalProperties": false
+    },
+    "ok_data": {
+      "type": "object",
+      "properties": {
+        "user_id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "user_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "LOGIN": {
+    "args": {
+      "type": "object",
+      "properties": {
+        "username": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 32,
+          "x-maxUtf8Bytes": 32,
+          "pattern": "^[a-z0-9_]{3,32}$"
+        },
+        "password": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 128,
+          "x-maxUtf8Bytes": 128
+        }
+      },
+      "required": [
+        "username",
+        "password"
+      ],
+      "additionalProperties": false
+    },
+    "ok_data": {
+      "type": "object",
+      "properties": {
+        "user_id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "username": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 32,
+          "x-maxUtf8Bytes": 32,
+          "pattern": "^[a-z0-9_]{3,32}$"
+        },
+        "session_id": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 16,
+          "x-maxUtf8Bytes": 16,
+          "pattern": "^(?!0{16}$)[0-9a-f]{16}$"
+        },
+        "cwd": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "x-maxUtf8Bytes": 4096
+        }
+      },
+      "required": [
+        "user_id",
+        "username",
+        "session_id",
+        "cwd"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "LOGOUT": {
+    "args": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "ok_data": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  "PING": {
+    "args": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "ok_data": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  "PWD": {
+    "args": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "ok_data": {
+      "type": "object",
+      "properties": {
+        "cwd": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "x-maxUtf8Bytes": 4096
+        }
+      },
+      "required": [
+        "cwd"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "CD": {
+    "args": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "x-maxUtf8Bytes": 4096
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false
+    },
+    "ok_data": {
+      "type": "object",
+      "properties": {
+        "cwd": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "x-maxUtf8Bytes": 4096
+        }
+      },
+      "required": [
+        "cwd"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "LIST": {
+    "args": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "x-maxUtf8Bytes": 4096
+        },
+        "cursor": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "default": 0
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "default": 100
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false
+    },
+    "ok_data": {
+      "type": "object",
+      "properties": {
+        "entries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "name": {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 255,
+                "x-maxUtf8Bytes": 255
+              },
+              "path": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4096,
+                "x-maxUtf8Bytes": 4096
+              },
+              "type": {
+                "enum": [
+                  "file",
+                  "dir"
+                ]
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "owner": {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 32,
+                "x-maxUtf8Bytes": 32
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "access": {
+                "enum": [
+                  "owner",
+                  "read",
+                  "read_write"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "path",
+              "type",
+              "size",
+              "owner",
+              "version",
+              "access"
+            ],
+            "additionalProperties": false,
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "id": {
+                      "const": 0
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "version": {
+                      "const": 0
+                    },
+                    "type": {
+                      "const": "dir"
+                    },
+                    "size": {
+                      "const": 0
+                    },
+                    "access": {
+                      "const": "read"
+                    }
+                  }
+                },
+                "else": {
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "type": {
+                      "const": "dir"
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "size": {
+                      "const": 0
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "maxItems": 200
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "entries",
+        "next_cursor"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "MKDIR": {
+    "args": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "x-maxUtf8Bytes": 4096
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false
+    },
+    "ok_data": {
+      "type": "object",
+      "properties": {
+        "entry": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "name": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 255,
+              "x-maxUtf8Bytes": 255
+            },
+            "path": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096,
+              "x-maxUtf8Bytes": 4096
+            },
+            "type": {
+              "enum": [
+                "file",
+                "dir"
+              ]
+            },
+            "size": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "owner": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 32,
+              "x-maxUtf8Bytes": 32
+            },
+            "version": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "access": {
+              "enum": [
+                "owner",
+                "read",
+                "read_write"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "path",
+            "type",
+            "size",
+            "owner",
+            "version",
+            "access"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "id": {
+                    "const": 0
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "version": {
+                    "const": 0
+                  },
+                  "type": {
+                    "const": "dir"
+                  },
+                  "size": {
+                    "const": 0
+                  },
+                  "access": {
+                    "const": "read"
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "type": {
+                    "const": "dir"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "size": {
+                    "const": 0
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "entry"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "STAT": {
+    "args": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "x-maxUtf8Bytes": 4096
+        },
+        "expected_id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "expected_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false,
+      "dependencies": {
+        "expected_id": [
+          "expected_version"
+        ],
+        "expected_version": [
+          "expected_id"
+        ]
+      }
+    },
+    "ok_data": {
+      "type": "object",
+      "properties": {
+        "entry": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "name": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 255,
+              "x-maxUtf8Bytes": 255
+            },
+            "path": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096,
+              "x-maxUtf8Bytes": 4096
+            },
+            "type": {
+              "enum": [
+                "file",
+                "dir"
+              ]
+            },
+            "size": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "owner": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 32,
+              "x-maxUtf8Bytes": 32
+            },
+            "version": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "access": {
+              "enum": [
+                "owner",
+                "read",
+                "read_write"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "path",
+            "type",
+            "size",
+            "owner",
+            "version",
+            "access"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "id": {
+                    "const": 0
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "version": {
+                    "const": 0
+                  },
+                  "type": {
+                    "const": "dir"
+                  },
+                  "size": {
+                    "const": 0
+                  },
+                  "access": {
+                    "const": "read"
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "type": {
+                    "const": "dir"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "size": {
+                    "const": 0
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 64,
+              "maxLength": 64,
+              "x-maxUtf8Bytes": 64,
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "entry",
+        "sha256"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "entry": {
+                "properties": {
+                  "type": {
+                    "const": "dir"
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "sha256": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "sha256": {
+                "type": "string",
+                "minLength": 64,
+                "maxLength": 64,
+                "x-maxUtf8Bytes": 64,
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "RENAME": {
+    "args": {
+      "type": "object",
+      "properties": {
+        "src": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "x-maxUtf8Bytes": 4096
+        },
+        "dst": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "x-maxUtf8Bytes": 4096
+        },
+        "expected_id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "expected_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "src",
+        "dst"
+      ],
+      "additionalProperties": false,
+      "dependencies": {
+        "expected_id": [
+          "expected_version"
+        ],
+        "expected_version": [
+          "expected_id"
+        ]
+      }
+    },
+    "ok_data": {
+      "type": "object",
+      "properties": {
+        "entry": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "name": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 255,
+              "x-maxUtf8Bytes": 255
+            },
+            "path": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096,
+              "x-maxUtf8Bytes": 4096
+            },
+            "type": {
+              "enum": [
+                "file",
+                "dir"
+              ]
+            },
+            "size": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "owner": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 32,
+              "x-maxUtf8Bytes": 32
+            },
+            "version": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "access": {
+              "enum": [
+                "owner",
+                "read",
+                "read_write"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "path",
+            "type",
+            "size",
+            "owner",
+            "version",
+            "access"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "id": {
+                    "const": 0
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "version": {
+                    "const": 0
+                  },
+                  "type": {
+                    "const": "dir"
+                  },
+                  "size": {
+                    "const": 0
+                  },
+                  "access": {
+                    "const": "read"
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "type": {
+                    "const": "dir"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "size": {
+                    "const": 0
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "entry"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "MOVE": {
+    "args": {
+      "type": "object",
+      "properties": {
+        "src": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "x-maxUtf8Bytes": 4096
+        },
+        "dst": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "x-maxUtf8Bytes": 4096
+        },
+        "expected_id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "expected_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "src",
+        "dst"
+      ],
+      "additionalProperties": false,
+      "dependencies": {
+        "expected_id": [
+          "expected_version"
+        ],
+        "expected_version": [
+          "expected_id"
+        ]
+      }
+    },
+    "ok_data": {
+      "type": "object",
+      "properties": {
+        "entry": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "name": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 255,
+              "x-maxUtf8Bytes": 255
+            },
+            "path": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096,
+              "x-maxUtf8Bytes": 4096
+            },
+            "type": {
+              "enum": [
+                "file",
+                "dir"
+              ]
+            },
+            "size": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "owner": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 32,
+              "x-maxUtf8Bytes": 32
+            },
+            "version": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "access": {
+              "enum": [
+                "owner",
+                "read",
+                "read_write"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "path",
+            "type",
+            "size",
+            "owner",
+            "version",
+            "access"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "id": {
+                    "const": 0
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "version": {
+                    "const": 0
+                  },
+                  "type": {
+                    "const": "dir"
+                  },
+                  "size": {
+                    "const": 0
+                  },
+                  "access": {
+                    "const": "read"
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "type": {
+                    "const": "dir"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "size": {
+                    "const": 0
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "entry"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "COPY": {
+    "args": {
+      "type": "object",
+      "properties": {
+        "src": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "x-maxUtf8Bytes": 4096
+        },
+        "dst": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "x-maxUtf8Bytes": 4096
+        },
+        "expected_id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "expected_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "src",
+        "dst"
+      ],
+      "additionalProperties": false,
+      "dependencies": {
+        "expected_id": [
+          "expected_version"
+        ],
+        "expected_version": [
+          "expected_id"
+        ]
+      }
+    },
+    "ok_data": {
+      "type": "object",
+      "properties": {
+        "entry": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "name": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 255,
+              "x-maxUtf8Bytes": 255
+            },
+            "path": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096,
+              "x-maxUtf8Bytes": 4096
+            },
+            "type": {
+              "enum": [
+                "file",
+                "dir"
+              ]
+            },
+            "size": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "owner": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 32,
+              "x-maxUtf8Bytes": 32
+            },
+            "version": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "access": {
+              "enum": [
+                "owner",
+                "read",
+                "read_write"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "path",
+            "type",
+            "size",
+            "owner",
+            "version",
+            "access"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "id": {
+                    "const": 0
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "version": {
+                    "const": 0
+                  },
+                  "type": {
+                    "const": "dir"
+                  },
+                  "size": {
+                    "const": 0
+                  },
+                  "access": {
+                    "const": "read"
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "type": {
+                    "const": "dir"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "size": {
+                    "const": 0
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "entry"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "DELETE": {
+    "args": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "x-maxUtf8Bytes": 4096
+        },
+        "recursive": {
+          "type": "boolean"
+        },
+        "expected_id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "expected_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "path",
+        "recursive"
+      ],
+      "additionalProperties": false,
+      "dependencies": {
+        "expected_id": [
+          "expected_version"
+        ],
+        "expected_version": [
+          "expected_id"
+        ]
+      }
+    },
+    "ok_data": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  "SEARCH": {
+    "args": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "x-maxUtf8Bytes": 128
+        },
+        "base_path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "x-maxUtf8Bytes": 4096
+        },
+        "cursor": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "default": 0
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "default": 100
+        }
+      },
+      "required": [
+        "query",
+        "base_path"
+      ],
+      "additionalProperties": false
+    },
+    "ok_data": {
+      "type": "object",
+      "properties": {
+        "entries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "name": {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 255,
+                "x-maxUtf8Bytes": 255
+              },
+              "path": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4096,
+                "x-maxUtf8Bytes": 4096
+              },
+              "type": {
+                "enum": [
+                  "file",
+                  "dir"
+                ]
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "owner": {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 32,
+                "x-maxUtf8Bytes": 32
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "access": {
+                "enum": [
+                  "owner",
+                  "read",
+                  "read_write"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "path",
+              "type",
+              "size",
+              "owner",
+              "version",
+              "access"
+            ],
+            "additionalProperties": false,
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "id": {
+                      "const": 0
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "version": {
+                      "const": 0
+                    },
+                    "type": {
+                      "const": "dir"
+                    },
+                    "size": {
+                      "const": 0
+                    },
+                    "access": {
+                      "const": "read"
+                    }
+                  }
+                },
+                "else": {
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "type": {
+                      "const": "dir"
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "size": {
+                      "const": 0
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "maxItems": 200
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "entries",
+        "next_cursor"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "ACL_GET": {
+    "args": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "x-maxUtf8Bytes": 4096
+        },
+        "expected_id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "expected_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false,
+      "dependencies": {
+        "expected_id": [
+          "expected_version"
+        ],
+        "expected_version": [
+          "expected_id"
+        ]
+      }
+    },
+    "ok_data": {
+      "type": "object",
+      "properties": {
+        "access": {
+          "enum": [
+            "owner",
+            "read",
+            "read_write"
+          ]
+        },
+        "grants": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "user": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 32,
+                "x-maxUtf8Bytes": 32,
+                "pattern": "^[a-z0-9_]{3,32}$"
+              },
+              "access": {
+                "enum": [
+                  "none",
+                  "read",
+                  "read_write"
+                ]
+              }
+            },
+            "required": [
+              "user",
+              "access"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "access",
+        "grants"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "ACL_SET": {
+    "args": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "x-maxUtf8Bytes": 4096
+        },
+        "user": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 32,
+          "x-maxUtf8Bytes": 32,
+          "pattern": "^[a-z0-9_]{3,32}$"
+        },
+        "access": {
+          "enum": [
+            "none",
+            "read",
+            "read_write",
+            "inherit"
+          ]
+        },
+        "expected_id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "expected_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "path",
+        "user",
+        "access"
+      ],
+      "additionalProperties": false,
+      "dependencies": {
+        "expected_id": [
+          "expected_version"
+        ],
+        "expected_version": [
+          "expected_id"
+        ]
+      }
+    },
+    "ok_data": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  "LOG_LIST": {
+    "args": {
+      "type": "object",
+      "properties": {
+        "cursor": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "default": 0
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "default": 100
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "ok_data": {
+      "type": "object",
+      "properties": {
+        "entries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "ts_utc": {
+                "type": "string",
+                "minLength": 0,
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+              },
+              "op": {
+                "type": "string",
+                "minLength": 0
+              },
+              "path": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "outcome": {
+                "enum": [
+                  "ok",
+                  "error",
+                  "sent"
+                ]
+              },
+              "code": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "BAD_FRAME",
+                      "BAD_JSON",
+                      "INVALID_REQUEST",
+                      "UNKNOWN_OP",
+                      "AUTH_REQUIRED",
+                      "AUTH_FAILED",
+                      "ALREADY_LOGGED_IN",
+                      "ALREADY_AUTHENTICATED",
+                      "ACCESS_DENIED",
+                      "NOT_FOUND",
+                      "ALREADY_EXISTS",
+                      "INVALID_PATH",
+                      "NOT_EMPTY",
+                      "TRANSFER_CONFLICT",
+                      "OFFSET_MISMATCH",
+                      "SIZE_MISMATCH",
+                      "CHECKSUM_MISMATCH",
+                      "NO_SPACE",
+                      "IO_ERROR",
+                      "SERVER_BUSY",
+                      "LIMIT_EXCEEDED",
+                      "STALE_RESOURCE",
+                      "INVALID_STATE"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "bytes": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "ts_utc",
+              "op",
+              "path",
+              "outcome",
+              "code",
+              "bytes"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 200
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "entries",
+        "next_cursor"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "UPLOAD_INIT": {
+    "args": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "x-maxUtf8Bytes": 4096
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483648
+        },
+        "sha256": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "x-maxUtf8Bytes": 64,
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "path",
+        "size",
+        "sha256"
+      ],
+      "additionalProperties": false
+    },
+    "ok_data": {
+      "type": "object",
+      "properties": {
+        "transfer_id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "offset": {
+          "const": 0
+        },
+        "chunk_size": {
+          "const": 65536
+        }
+      },
+      "required": [
+        "transfer_id",
+        "offset",
+        "chunk_size"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "UPLOAD_COMMIT": {
+    "args": {
+      "type": "object",
+      "properties": {
+        "transfer_id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "transfer_id"
+      ],
+      "additionalProperties": false
+    },
+    "ok_data": {
+      "type": "object",
+      "properties": {
+        "entry": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "name": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 255,
+              "x-maxUtf8Bytes": 255
+            },
+            "path": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096,
+              "x-maxUtf8Bytes": 4096
+            },
+            "type": {
+              "enum": [
+                "file",
+                "dir"
+              ]
+            },
+            "size": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "owner": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 32,
+              "x-maxUtf8Bytes": 32
+            },
+            "version": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "access": {
+              "enum": [
+                "owner",
+                "read",
+                "read_write"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "path",
+            "type",
+            "size",
+            "owner",
+            "version",
+            "access"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "id": {
+                    "const": 0
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "version": {
+                    "const": 0
+                  },
+                  "type": {
+                    "const": "dir"
+                  },
+                  "size": {
+                    "const": 0
+                  },
+                  "access": {
+                    "const": "read"
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "type": {
+                    "const": "dir"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "size": {
+                    "const": 0
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "sha256": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "x-maxUtf8Bytes": 64,
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "entry",
+        "sha256"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "TRANSFER_ABORT": {
+    "args": {
+      "type": "object",
+      "properties": {
+        "transfer_id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "transfer_id"
+      ],
+      "additionalProperties": false
+    },
+    "ok_data": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  "DOWNLOAD_INIT": {
+    "args": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "x-maxUtf8Bytes": 4096
+        },
+        "expected_id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "expected_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false,
+      "dependencies": {
+        "expected_id": [
+          "expected_version"
+        ],
+        "expected_version": [
+          "expected_id"
+        ]
+      }
+    },
+    "ok_data": {
+      "type": "object",
+      "properties": {
+        "transfer_id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "offset": {
+          "const": 0
+        },
+        "chunk_size": {
+          "const": 65536
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "sha256": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "x-maxUtf8Bytes": 64,
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "transfer_id",
+        "offset",
+        "chunk_size",
+        "size",
+        "sha256"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
