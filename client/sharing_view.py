@@ -34,6 +34,9 @@ class SharingView(Panel):
         e=self.entry
         if not e or not e['id']: self.status.set('Select a real resource.'); return
         def success(data):
+            # Selection can change while the worker is loading this resource.
+            if self.entry != e:
+                return
             self.tree.delete(*self.tree.get_children())
             for g in data['grants']: self.tree.insert('','end',text=g['user'],values=(g['access'],))
             self.status.set('Your access: '+data['access'])
