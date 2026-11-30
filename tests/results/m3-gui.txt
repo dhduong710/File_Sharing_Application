@@ -1,0 +1,9 @@
+xvfb-run -a python3 -m unittest discover -s tests -p 'test_gui_smoke.py' -v
+test_s20_close_window_during_real_transfer_drains_worker (test_gui_smoke.GuiSmokeTests) ... ok
+test_s26_gui_reports_unrepresentable_local_filename (test_gui_smoke.GuiSmokeTests) ... ok
+test_two_gui_clients_full_workflow_and_cancel_disconnect (test_gui_smoke.GuiSmokeTests) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 4.298s
+
+OK

@@ -9,6 +9,10 @@ client: verified file/folder transfers, file management, shared resources,
 search, permissions and private activity history. Production binaries and the
 demo use real handlers, SQLite metadata and immutable file blobs.
 
+Accepted implementation reference: `d0e49dc`; the local `checkpoint2-demo`
+tag also includes the final evidence report. Exact commands/results are in
+[Checkpoint 2 acceptance](tests/results/checkpoint2.md).
+
 ## Setup and run
 
 Ubuntu dependencies:

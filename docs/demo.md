@@ -1,5 +1,8 @@
 # Checkpoint 2 release demonstration
 
+Verified implementation: `d0e49dc`. The final local tag includes its acceptance
+report; `git rev-parse --short HEAD` identifies the checkout used for a demo.
+
 Use `python3 -m scripts.demo_checkpoint2 --host 127.0.0.1 --port 9090` for the
 full Volume I §7 sequence. It extends the M2 workflow below with real split/
 coalesced framing, a third client's rejected duplicate login, interrupted upload

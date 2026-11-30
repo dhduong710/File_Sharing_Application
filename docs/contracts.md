@@ -24,7 +24,7 @@ controller and transfer methods are explicit interface stubs. The test-only C
 PING peer uses cJSON to handle fixtures; strict C JSON parsing and state dispatch
 remain M1 work. It cannot authenticate or authorize any resource.
 
-The preceding paragraph describes the frozen M0 tag. The current M2 checkout
+The preceding paragraph describes the frozen M0 tag. The current M2–M4 checkout
 implements all public provider APIs and all 21 operations. The C listener,
 auth/session, namespace/storage, ACL/audit/search/mutations and transfer engine
 are connected to the real Python connection, transfer service and Tk panels.
@@ -103,8 +103,8 @@ publish without overwrite. Folder retry state stores no credentials.
 | `fsp-contract-v1` tag | Authorized by user after group agreement; points to the final handover commit |
 | M1 | Real workflow implemented; see current test evidence in tests/results/m1.md |
 | M2 | All real handlers/client panels implemented; measured evidence in tests/results/m2.md; team sign-off remains a group review |
-| M3 | P0 S01–S22 acceptance evidence, P1 separately recorded |
-| M4 | Clean clone, two clients, live demo and checkpoint2-demo release |
+| M3 | S01–S26 technical results in tests/results/checkpoint2.md; private fault shim, unchanged public contract |
+| M4 | Local technical release, clean-clone/two-client/demo evidence and handover; user performs push, human attestations not asserted |
 
 Volume II §8.2 states “Required outcome (all three sign off)” and lists
 “tag fsp-contract-v1” for M0. The review order in §1.1 is Đức → Dương,

@@ -64,3 +64,19 @@ M3 still needs systematic fault injection at storage/publication crash points,
 wall-clock idle/progress deadlines, database busy/disk-full, the full 10,000-node
 and 10 GiB boundaries, plus the complete scenario-by-scenario acceptance record.
 M4 needs the team's own clean builds, live review and release authorization.
+
+
+## M3/M4 final acceptance
+
+The current technical release resolves the earlier M2 omissions. The
+scenario-by-scenario observed S01–S26 matrix, fault-injection scope, final
+clean-clone run and 100 MiB demonstration are in tests/results/checkpoint2.md.
+Tests use production deadline values; the separate slow target takes about
+120 seconds. tests/faults/io_faults.c is loaded only by disposable hardening
+fixtures, never linked into the production binary or used by the live demo.
+
+M3 additionally fixes ENOSPC reporting, post-COMMIT response ambiguity,
+pre-COMMIT metadata reply allocation, incompatible-name manifests/Tk display,
+and Tk timer/callback cleanup. See tests/results/m3.md. Individual teammate
+presentation/sign-offs remain a human rehearsal checklist, explicitly separate
+from observed technical acceptance. The user will perform GitHub push.
