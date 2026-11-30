@@ -125,7 +125,8 @@ void storage_unlink(Db *db,const char *blob) {
 FspCode storage_promote(Db *db,const char *stage,uint64_t size,char blob[33]) {
     blob[0]=0;
     if (!internal_name(stage,true)) return FSP_IO_ERROR;
-    int fd=openat(storage_dir(db,true),stage,O_RDONLY|O_NOFOLLOW|O_CLOEXEC);
+    /* Validate the opened object without waiting for a writer on a FIFO. */
+    int fd=openat(storage_dir(db,true),stage,O_RDONLY|O_NONBLOCK|O_NOFOLLOW|O_CLOEXEC);
     if (fd<0) return FSP_IO_ERROR;
     struct stat st;
     bool valid=!fstat(fd,&st) && S_ISREG(st.st_mode) && (uint64_t)st.st_size==size;
@@ -149,7 +150,8 @@ FspCode resource_open_read(Db *db,const Session *s,const ResourceRef *r,int *fd,
     if (code!=FSP_OK) return code;
     if (r->kind!=REF_REAL || r->type!=RESOURCE_FILE) return FSP_INVALID_PATH;
     Node node; code=node_by_id(db,r->id,&node); if (code!=FSP_OK) return code;
-    int opened=openat(storage_dir(db,false),node.blob_id,O_RDONLY|O_NOFOLLOW|O_CLOEXEC);
+    /* O_NONBLOCK has no effect on regular files; reject other types below. */
+    int opened=openat(storage_dir(db,false),node.blob_id,O_RDONLY|O_NONBLOCK|O_NOFOLLOW|O_CLOEXEC);
     if (opened<0) return FSP_IO_ERROR;
     struct stat st;
     if (fstat(opened,&st) || !S_ISREG(st.st_mode) || (uint64_t)st.st_size!=node.size) { close(opened); return FSP_IO_ERROR; }

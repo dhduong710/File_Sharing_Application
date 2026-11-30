@@ -101,6 +101,11 @@ actual successful publication.
 - [Scenarios](docs/scenarios.md): milestone coverage and acceptance limits.
 - [Demo guide](docs/demo.md): repeatable automated and GUI workflows.
 - [M0 evidence](tests/results/m0.md), [M1 evidence](tests/results/m1.md), [M2 evidence](tests/results/m2.md).
+- [M0 verification on Đức's checkout](tests/results/m0-duc.md): ownership checklist, API consumer and current contract/build results.
+- [M1 completion for Đức](tests/results/m1-duc.md): SQLite startup/path fixes, six provider/namespace tests and integration results. Run the focused suite after `make server` with `PYTHONPATH=tests python3 -m unittest test_m1_duc test_integration test_connection test_controller -v`.
+- [M2 completion for Đức](tests/results/m2-duc.md): browser/search/selection fixes, file destination validation and 112 passing tests including real Tk GUI. Focused suite: `PYTHONPATH=tests xvfb-run -a python3 -m unittest test_ops test_search test_gui_duc test_gui_smoke -v` after `make server`. Full hardening requires a Linux checkout path without spaces because its `LD_PRELOAD` library path is split on spaces.
+- [M3 completion for Đức](tests/results/m3-duc.md): nonblocking validation of invalid storage objects, COPY ACL/version races, same-name MKDIR and current regression/deadline evidence. Focused suite: `PYTHONPATH=tests python3 -m unittest test_m3_duc -v` after `make server build/io_faults.so`, from a Linux path without spaces.
+- [Đức's checkpoint handover](docs/checkpoint2-duc-handover.md): clone the `feat/resources-gui` branch, run acceptance, rehearse the two-window resource/search demo and explain provider contracts. [M4 evidence](tests/results/m4-duc.md) records the exact implementation commit and clean-clone results. The M0 API consumer now lives in `tests/test_contract_duc.py`; the shared baseline test file is unchanged.
 - shared/protocol.json, shared/commands.schema.json, server/include/,
   server/schema/ and shared/fixtures/ are the shared contract artifacts.
 
@@ -110,8 +115,10 @@ public headers, schemas and `fsp-contract-v1` tag, including the previously
 approved UTF-8 password correction. M3 adds OS/SQLite fault injection, crash/restart boundaries, real deadlines
 and robustness fixes; M4 supplies clean-clone acceptance, the complete live
 demo, handover and the local checkpoint release tag. Individual teammate
-rehearsals are a human checklist, not an automated-test claim. GitHub push is
-left to the user as requested; commands are in the handover guide.
+rehearsals are a human checklist, not an automated-test claim. The current Đức
+handover is on `feat/resources-gui`; the existing `checkpoint2-demo` tag belongs
+to the earlier team baseline. The current request authorizes pushing Đức's
+branch after acceptance; consult the M4 evidence for the delivered commits.
 
 The M1 interactive navigation CLI and demo remain available as
 `python3 -m client.cli` and `python3 -m scripts.demo_m1`.

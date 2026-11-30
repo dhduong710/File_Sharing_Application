@@ -88,12 +88,15 @@ FspCode resolve_parent(Db *db,const Session *s,const char *path,ResourceRef *par
     if (len>1 && copy[len-1]=='/') copy[--len]=0;
     char *slash=strrchr(copy,'/'); const char *base=slash?slash+1:copy;
     if (!valid_name(base)) return FSP_INVALID_PATH;
-    strcpy(name,base);
     const char *p=".";
     if (slash) { if (slash==copy) p="/"; else { *slash=0; p=copy; } }
-    FspCode code=resolve(db,s,p,parent); if (code!=FSP_OK) return code;
-    if (parent->kind!=REF_REAL || parent->type!=RESOURCE_DIR || (!strcmp(parent->path,"/") && !strcmp(name,"shared"))) return FSP_INVALID_PATH;
-    char joined[4097]; return path_append(parent->path,name,joined);
+    ResourceRef resolved;
+    FspCode code=resolve(db,s,p,&resolved); if (code!=FSP_OK) return code;
+    if (resolved.kind!=REF_REAL || resolved.type!=RESOURCE_DIR || (!strcmp(resolved.path,"/") && !strcmp(base,"shared"))) return FSP_INVALID_PATH;
+    char joined[4097]; code=path_append(resolved.path,base,joined);
+    if (code!=FSP_OK) return code;
+    /* Publish both outputs only after every validation succeeds. */
+    *parent=resolved; strcpy(name,base); return FSP_OK;
 }
 FspCode ref_validate(Db *db,uint64_t uid,const ResourceRef *r) {
     Session session={.uid=uid}; strcpy(session.cwd.path,"/"); ResourceRef fresh;

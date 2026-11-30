@@ -1,4 +1,5 @@
 from tkinter import messagebox, simpledialog, ttk
+from .errors import FspError
 from .ui_common import Panel, guard
 
 
@@ -12,6 +13,12 @@ class OperationsView(Panel):
 
     def run(self, op, args):
         self.submit(lambda conn, svc, p, c:conn.request(op,args), lambda _:self.on_changed())
+
+    def error(self, error):
+        super().error(error)
+        if isinstance(error, FspError) and error.code in ('STALE_RESOURCE', 'NOT_FOUND', 'ACCESS_DENIED'):
+            # Refresh selections/permissions; never replay a rejected mutation.
+            self.on_changed()
 
     def mkdir(self):
         if not self.ready(): return

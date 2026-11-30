@@ -1,0 +1,92 @@
+M3 regression tests before storage fix (corrected test harness)
+test_s08_simultaneous_mkdir_has_one_winner (test_m3_duc.DucM3ResourceTests.test_s08_simultaneous_mkdir_has_one_winner) ... ok
+test_s11_s19_copy_rechecks_descendant_access_during_io (test_m3_duc.DucM3ResourceTests.test_s11_s19_copy_rechecks_descendant_access_during_io) ... ok
+test_s11_s19_copy_rechecks_destination_access_before_commit (test_m3_duc.DucM3ResourceTests.test_s11_s19_copy_rechecks_destination_access_before_commit) ... ok
+test_s12_fifo_blob_read_returns_error_and_releases_namespace (test_m3_duc.DucM3ResourceTests.test_s12_fifo_blob_read_returns_error_and_releases_namespace) ... 
+  test_s12_fifo_blob_read_returns_error_and_releases_namespace (test_m3_duc.DucM3ResourceTests.test_s12_fifo_blob_read_returns_error_and_releases_namespace) (op='DOWNLOAD_INIT') ... ERROR
+  test_s12_fifo_blob_read_returns_error_and_releases_namespace (test_m3_duc.DucM3ResourceTests.test_s12_fifo_blob_read_returns_error_and_releases_namespace) (op='COPY') ... ERROR
+test_s12_s23_invalid_committed_blob_fails_closed_on_restart (test_m3_duc.DucM3ResourceTests.test_s12_s23_invalid_committed_blob_fails_closed_on_restart) ... 
+  test_s12_s23_invalid_committed_blob_fails_closed_on_restart (test_m3_duc.DucM3ResourceTests.test_s12_s23_invalid_committed_blob_fails_closed_on_restart) (kind='fifo') ... ERROR
+test_s18_s19_copy_rechecks_descendant_version_before_commit (test_m3_duc.DucM3ResourceTests.test_s18_s19_copy_rechecks_descendant_version_before_commit) ... ok
+test_fifo_staging_rejected_without_blocking_or_publication (test_m3_duc.DucM3StorageProviderTests.test_fifo_staging_rejected_without_blocking_or_publication) ... ERROR
+
+======================================================================
+ERROR: test_s12_fifo_blob_read_returns_error_and_releases_namespace (test_m3_duc.DucM3ResourceTests.test_s12_fifo_blob_read_returns_error_and_releases_namespace) (op='DOWNLOAD_INIT')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/fsp-duc-m3-before-5e8t4hav/repo/tests/test_m3_duc.py", line 115, in test_s12_fifo_blob_read_returns_error_and_releases_namespace
+    self.assertEqual(request(raw, 2, op, args)['code'], 'IO_ERROR')
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/fsp-duc-m3-before-5e8t4hav/repo/tests/support.py", line 95, in request
+    return protocol.decode_control(receive(sock).payload)
+                                   ^^^^^^^^^^^^^
+  File "/tmp/fsp-duc-m3-before-5e8t4hav/repo/tests/support.py", line 88, in receive
+    header = exact(12)
+             ^^^^^^^^^
+  File "/tmp/fsp-duc-m3-before-5e8t4hav/repo/tests/support.py", line 84, in exact
+    chunk = sock.recv(n-len(data))
+            ^^^^^^^^^^^^^^^^^^^^^^
+TimeoutError: timed out
+
+======================================================================
+ERROR: test_s12_fifo_blob_read_returns_error_and_releases_namespace (test_m3_duc.DucM3ResourceTests.test_s12_fifo_blob_read_returns_error_and_releases_namespace) (op='COPY')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/fsp-duc-m3-before-5e8t4hav/repo/tests/test_m3_duc.py", line 115, in test_s12_fifo_blob_read_returns_error_and_releases_namespace
+    self.assertEqual(request(raw, 2, op, args)['code'], 'IO_ERROR')
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/fsp-duc-m3-before-5e8t4hav/repo/tests/support.py", line 95, in request
+    return protocol.decode_control(receive(sock).payload)
+                                   ^^^^^^^^^^^^^
+  File "/tmp/fsp-duc-m3-before-5e8t4hav/repo/tests/support.py", line 88, in receive
+    header = exact(12)
+             ^^^^^^^^^
+  File "/tmp/fsp-duc-m3-before-5e8t4hav/repo/tests/support.py", line 84, in exact
+    chunk = sock.recv(n-len(data))
+            ^^^^^^^^^^^^^^^^^^^^^^
+TimeoutError: timed out
+
+======================================================================
+ERROR: test_s12_s23_invalid_committed_blob_fails_closed_on_restart (test_m3_duc.DucM3ResourceTests.test_s12_s23_invalid_committed_blob_fails_closed_on_restart) (kind='fifo')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/fsp-duc-m3-before-5e8t4hav/repo/tests/test_m3_duc.py", line 78, in test_s12_s23_invalid_committed_blob_fails_closed_on_restart
+    result = subprocess.run([
+             ^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 550, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 1209, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 2116, in _communicate
+    self._check_timeout(endtime, orig_timeout, stdout, stderr)
+  File "/usr/lib/python3.12/subprocess.py", line 1253, in _check_timeout
+    raise TimeoutExpired(
+subprocess.TimeoutExpired: Command '['/tmp/fsp-duc-m3-before-5e8t4hav/repo/build/fsp_server', '--port', '0', '--data-dir', '/tmp/fsp-m3-l8eyq9ug/data']' timed out after 3 seconds
+
+======================================================================
+ERROR: test_fifo_staging_rejected_without_blocking_or_publication (test_m3_duc.DucM3StorageProviderTests.test_fifo_staging_rejected_without_blocking_or_publication)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/fsp-duc-m3-before-5e8t4hav/repo/tests/test_m3_duc.py", line 35, in test_fifo_staging_rejected_without_blocking_or_publication
+    result = subprocess.run([str(peer), str(root/'data')],
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 550, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 1209, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 2116, in _communicate
+    self._check_timeout(endtime, orig_timeout, stdout, stderr)
+  File "/usr/lib/python3.12/subprocess.py", line 1253, in _check_timeout
+    raise TimeoutExpired(
+subprocess.TimeoutExpired: Command '['/tmp/fsp-duc-m3-provider-mi0zvi0p/provider', '/tmp/fsp-duc-m3-provider-mi0zvi0p/data']' timed out after 3 seconds
+
+----------------------------------------------------------------------
+Ran 7 tests in 20.044s
+
+FAILED (errors=4)
+
+Exit code: 1

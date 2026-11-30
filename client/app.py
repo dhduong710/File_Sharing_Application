@@ -8,10 +8,19 @@ from .account_view import AccountView
 from .activity_view import ActivityView
 from .browser import BrowserView
 from .controller import AppController
+from .errors import FspError
 from .operations import OperationsView
 from .search import SearchView
 from .sharing_view import SharingView
 from .transfer_view import TransferView
+
+
+class WorkspaceTransferView(TransferView):
+    """Refresh Duc's workspace after a rejected selection; reuse Duong's transfer UI."""
+    def error(self, error):
+        super().error(error)
+        if isinstance(error, FspError) and error.code in ('STALE_RESOURCE', 'NOT_FOUND', 'ACCESS_DENIED'):
+            self.on_changed()
 
 
 class Application:
@@ -31,7 +40,7 @@ class Application:
         toolbar=ttk.Frame(browse_tab,padding=10); toolbar.pack(fill='x')
         for label,fn in [('Upload file',lambda:self.upload(False)),('Upload folder',lambda:self.upload(True)),('Download selected',lambda:self.download(self.browser.selected()))]:
             ttk.Button(toolbar,text=label,command=fn).pack(side='left',padx=4)
-        self.transfer=TransferView(self.tabs,self.controller,self.changed)
+        self.transfer=WorkspaceTransferView(self.tabs,self.controller,self.changed)
         self.search=SearchView(self.tabs,self.controller,self.download)
         self.sharing=SharingView(self.tabs,self.controller,self.changed)
         self.activity=ActivityView(self.tabs,self.controller)

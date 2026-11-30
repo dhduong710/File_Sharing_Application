@@ -112,7 +112,10 @@ FspCode mutation_handle(Session *s,Db *db,const Request *req,Reply *out) {
         if (code==FSP_OK) code=acl_check(db,s->uid,&old_parent,NEED_WRITE);
     }
     if (code==FSP_OK && !del) {
-        code=resolve_parent(db,s,cJSON_GetObjectItemCaseSensitive(req->args,"dst")->valuestring,&parent,name);
+        const char *dst=cJSON_GetObjectItemCaseSensitive(req->args,"dst")->valuestring;
+        /* A trailing slash denotes a directory, including for new targets. */
+        if (ref.type==RESOURCE_FILE && dst[strlen(dst)-1]=='/') code=FSP_INVALID_PATH;
+        if (code==FSP_OK) code=resolve_parent(db,s,dst,&parent,name);
         if (code==FSP_OK) code=acl_check(db,s->uid,&parent,NEED_WRITE);
         if (code==FSP_OK && !copy && (parent.owner_id!=ref.owner_id || (rename && parent.id!=node.parent_id))) code=FSP_INVALID_PATH;
         bool cycle=false; if (code==FSP_OK) code=node_is_ancestor(db,ref.id,parent.id,&cycle);

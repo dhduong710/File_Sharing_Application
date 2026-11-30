@@ -4,6 +4,7 @@
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -57,7 +58,14 @@ FspCode db_open(const char *data_dir, Db **out) {
     db->blobs = openat(db->root, "blobs", O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
     db->staging = openat(db->root, "staging", O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
     if (db->blobs < 0 || db->staging < 0) goto fail;
-    char path[80]; snprintf(path, sizeof path, "/proc/self/fd/%d/app.db", db->root);
+    /* SQLite NOFOLLOW also rejects symlinked parent components. Resolve the
+     * already-open directory descriptor, rather than passing /proc's symlink
+     * to SQLite or disabling its protection for app.db and its parents. */
+    char descriptor[64], path[PATH_MAX + sizeof "/app.db"];
+    snprintf(descriptor, sizeof descriptor, "/proc/self/fd/%d", db->root);
+    ssize_t length = readlink(descriptor, path, PATH_MAX);
+    if (length < 0 || length >= PATH_MAX) goto fail;
+    memcpy(path + length, "/app.db", sizeof "/app.db");
     int rc = sqlite3_open_v2(path, &db->sql,
         SQLITE_OPEN_READWRITE|SQLITE_OPEN_CREATE|SQLITE_OPEN_NOFOLLOW, NULL);
     if (rc != SQLITE_OK) goto fail;
@@ -107,7 +115,8 @@ static FspCode verify_blobs(Db *db) {
     int rc;
     while ((rc=sqlite3_step(q))==SQLITE_ROW) {
         const char *name=(const char *)sqlite3_column_text(q,0);
-        int fd=blob_name(name) ? openat(db->blobs,name,O_RDONLY|O_NOFOLLOW|O_CLOEXEC) : -1;
+        /* Reach fstat even if a damaged data directory contains a FIFO. */
+        int fd=blob_name(name) ? openat(db->blobs,name,O_RDONLY|O_NONBLOCK|O_NOFOLLOW|O_CLOEXEC) : -1;
         struct stat st;
         bool valid=fd>=0 && !fstat(fd,&st) && S_ISREG(st.st_mode) &&
                    st.st_size==sqlite3_column_int64(q,1);

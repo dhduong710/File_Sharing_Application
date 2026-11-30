@@ -21,14 +21,21 @@ class SearchView(Panel):
         self.tree.pack(fill='both',expand=True,pady=8)
         ttk.Label(self,textvariable=self.status).pack(anchor='w')
 
+    def clear_results(self):
+        self.tree.delete(*self.tree.get_children()); self.entries.clear()
+
     def clear(self):
-        self.tree.delete(*self.tree.get_children()); self.entries.clear(); self.query.set(''); self.base.set('/')
+        self.clear_results(); self.query.set(''); self.base.set('/')
         self.status.set('')
 
     def search(self):
+        if not self.ready(): return
         args=dict(query=self.query.get(),base_path=self.base.get())
+        # A failed new query must not leave the previous query's downloadable
+        # selections displayed under the new query/base path.
+        self.clear_results()
         def success(entries):
-            self.tree.delete(*self.tree.get_children()); self.entries.clear()
+            self.clear_results()
             for i,e in enumerate(entries):
                 self.entries[str(i)]=e
                 self.tree.insert('','end',iid=str(i),text=e['path'],values=(e['size'],e['owner']))
