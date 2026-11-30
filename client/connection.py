@@ -99,7 +99,12 @@ class FspConnection:
             raise TransportError('Request IDs exhausted; reconnect')
         request = {'rid': self._rid + 1, 'op': op, 'args': args}
         # Local caller mistakes do not consume an ID or invalidate a healthy socket.
-        protocol.validate_request(request, self._rid)
+        try:
+            protocol.validate_request(request, self._rid)
+        except ProtocolError as exc:
+            # A local API mistake is not a transport failure: keep the socket
+            # and rid intact. ProtocolError is reserved for untrusted wire data.
+            raise ValueError('Invalid request arguments') from exc
         self._rid += 1
         self._request_active = True
         try:
@@ -129,7 +134,10 @@ class FspConnection:
         self._check_owner()
         if self._state != 'RECEIVING':
             raise FspError('INVALID_STATE', 'No active upload')
-        frame = protocol.encode_data(transfer_id, offset, data)
+        try:
+            frame = protocol.encode_data(transfer_id, offset, data)
+        except ProtocolError as exc:
+            raise ValueError('Invalid DATA arguments') from exc
         try: self._send_frame(frame)
         except TransportError:
             self.close()

@@ -35,6 +35,16 @@ def replying_peer(handler):
 
 
 class ConnectionTests(unittest.TestCase):
+    def test_local_argument_error_does_not_consume_id_or_close_socket(self):
+        def handler(sock):
+            message=protocol.decode_control(receive(sock).payload)
+            self.assertEqual(message,{'rid':1,'op':'PING','args':{}})
+            sock.sendall(protocol.encode_frame(protocol.encode_control({'rid':1,'status':'OK','data':{}})))
+        with replying_peer(handler) as client:
+            with self.assertRaises(ValueError): client.request('PING',{'unknown':1})
+            self.assertTrue(client.connected); self.assertEqual(client.last_rid,0)
+            self.assertEqual(client.request('PING',{}),{})
+
     def test_invalid_reply_closes_socket(self):
         replies=[{'rid':2,'status':'OK','data':{}},
                  {'rid':True,'status':'OK','data':{}},

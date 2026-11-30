@@ -87,6 +87,9 @@ FspCode auth_handle(Session *s,Db *db,const Request *req,Reply *out) {
                 !cJSON_AddStringToObject(data,"cwd",s->cwd.path)) { code=FSP_IO_ERROR; session_release(s); }
         }
     }
-    if (code!=FSP_OK) cJSON_Delete(data); else out->data=data;
+    if (code!=FSP_OK) {
+        cJSON_Delete(data);
+        if (!strcmp(req->op,"LOGIN") && s->state==IDLE) session_release(s);
+    } else out->data=data;
     return out->code=code;
 }
