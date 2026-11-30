@@ -1,8 +1,9 @@
 # M0 integration handover
 
-The technical artifact set is prepared for `fsp-contract-v1`. Team sign-off
-must be recorded before the freeze tag is created. No teammate approval is
-inferred from automated tests.
+The technical artifact set is approved for `fsp-contract-v1`. On 2026-11-30
+(Asia/Saigon), the user confirmed that the group agreed and explicitly authorized
+the freeze tag. This records the reported group agreement, not an independent
+claim that each teammate ran the tests.
 
 ## Ownership and deliverables
 
@@ -78,10 +79,10 @@ publish without overwrite. Folder retry state stores no credentials.
 | Gate | Status / condition |
 | --- | --- |
 | M0 technical artifacts | See tests/results/m0.md for actual results |
-| Dương review | Awaiting explicit confirmation |
-| Bảo review | Awaiting explicit confirmation |
-| Đức review | Awaiting explicit confirmation |
-| `fsp-contract-v1` tag | Awaiting team confirmation |
+| Dương review | Group agreement confirmed by user, 2026-11-30 |
+| Bảo review | Group agreement confirmed by user, 2026-11-30 |
+| Đức review | Group agreement confirmed by user, 2026-11-30 |
+| `fsp-contract-v1` tag | Authorized by user after group agreement; points to the final handover commit |
 | M1 | Real PING → REGISTER → LOGIN → MKDIR → LIST → CD/PWD → LOGOUT |
 | M2 | Real features, transfers, folder walker and all panels |
 | M3 | P0 S01–S22 acceptance evidence, P1 separately recorded |
