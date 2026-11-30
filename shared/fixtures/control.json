@@ -1,0 +1,442 @@
+[
+  {
+    "request": {
+      "rid": 7,
+      "op": "REGISTER",
+      "args": {
+        "username": "alice",
+        "password": "demo12345"
+      }
+    },
+    "response": {
+      "rid": 7,
+      "status": "OK",
+      "data": {
+        "user_id": 1
+      }
+    }
+  },
+  {
+    "request": {
+      "rid": 7,
+      "op": "LOGIN",
+      "args": {
+        "username": "alice",
+        "password": "demo12345"
+      }
+    },
+    "response": {
+      "rid": 7,
+      "status": "OK",
+      "data": {
+        "user_id": 1,
+        "username": "alice",
+        "session_id": "0000000000000001",
+        "cwd": "/"
+      }
+    }
+  },
+  {
+    "request": {
+      "rid": 7,
+      "op": "LOGOUT",
+      "args": {}
+    },
+    "response": {
+      "rid": 7,
+      "status": "OK",
+      "data": {}
+    }
+  },
+  {
+    "request": {
+      "rid": 7,
+      "op": "PING",
+      "args": {}
+    },
+    "response": {
+      "rid": 7,
+      "status": "OK",
+      "data": {}
+    }
+  },
+  {
+    "request": {
+      "rid": 7,
+      "op": "PWD",
+      "args": {}
+    },
+    "response": {
+      "rid": 7,
+      "status": "OK",
+      "data": {
+        "cwd": "/"
+      }
+    }
+  },
+  {
+    "request": {
+      "rid": 7,
+      "op": "CD",
+      "args": {
+        "path": "/docs"
+      }
+    },
+    "response": {
+      "rid": 7,
+      "status": "OK",
+      "data": {
+        "cwd": "/docs"
+      }
+    }
+  },
+  {
+    "request": {
+      "rid": 7,
+      "op": "LIST",
+      "args": {
+        "path": "/docs",
+        "limit": 1
+      }
+    },
+    "response": {
+      "rid": 7,
+      "status": "OK",
+      "data": {
+        "entries": [
+          {
+            "id": 3,
+            "name": "a.txt",
+            "path": "/docs/a.txt",
+            "type": "file",
+            "size": 0,
+            "owner": "alice",
+            "version": 1,
+            "access": "owner"
+          }
+        ],
+        "next_cursor": null
+      }
+    }
+  },
+  {
+    "request": {
+      "rid": 7,
+      "op": "MKDIR",
+      "args": {
+        "path": "/docs"
+      }
+    },
+    "response": {
+      "rid": 7,
+      "status": "OK",
+      "data": {
+        "entry": {
+          "id": 2,
+          "name": "docs",
+          "path": "/docs",
+          "type": "dir",
+          "size": 0,
+          "owner": "alice",
+          "version": 1,
+          "access": "owner"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "rid": 7,
+      "op": "STAT",
+      "args": {
+        "path": "/docs/a.txt"
+      }
+    },
+    "response": {
+      "rid": 7,
+      "status": "OK",
+      "data": {
+        "entry": {
+          "id": 3,
+          "name": "a.txt",
+          "path": "/docs/a.txt",
+          "type": "file",
+          "size": 0,
+          "owner": "alice",
+          "version": 1,
+          "access": "owner"
+        },
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  },
+  {
+    "request": {
+      "rid": 7,
+      "op": "RENAME",
+      "args": {
+        "src": "/docs/a.txt",
+        "dst": "/docs/b.txt",
+        "expected_id": 3,
+        "expected_version": 1
+      }
+    },
+    "response": {
+      "rid": 7,
+      "status": "OK",
+      "data": {
+        "entry": {
+          "id": 3,
+          "name": "b.txt",
+          "path": "/docs/b.txt",
+          "type": "file",
+          "size": 0,
+          "owner": "alice",
+          "version": 2,
+          "access": "owner"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "rid": 7,
+      "op": "MOVE",
+      "args": {
+        "src": "/docs/a.txt",
+        "dst": "/a.txt"
+      }
+    },
+    "response": {
+      "rid": 7,
+      "status": "OK",
+      "data": {
+        "entry": {
+          "id": 3,
+          "name": "a.txt",
+          "path": "/a.txt",
+          "type": "file",
+          "size": 0,
+          "owner": "alice",
+          "version": 2,
+          "access": "owner"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "rid": 7,
+      "op": "COPY",
+      "args": {
+        "src": "/docs/a.txt",
+        "dst": "/docs/b.txt"
+      }
+    },
+    "response": {
+      "rid": 7,
+      "status": "OK",
+      "data": {
+        "entry": {
+          "id": 4,
+          "name": "b.txt",
+          "path": "/docs/b.txt",
+          "type": "file",
+          "size": 0,
+          "owner": "alice",
+          "version": 1,
+          "access": "owner"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "rid": 7,
+      "op": "DELETE",
+      "args": {
+        "path": "/docs/a.txt",
+        "recursive": false
+      }
+    },
+    "response": {
+      "rid": 7,
+      "status": "OK",
+      "data": {}
+    }
+  },
+  {
+    "request": {
+      "rid": 7,
+      "op": "SEARCH",
+      "args": {
+        "query": "a.txt",
+        "base_path": "/"
+      }
+    },
+    "response": {
+      "rid": 7,
+      "status": "OK",
+      "data": {
+        "entries": [
+          {
+            "id": 3,
+            "name": "a.txt",
+            "path": "/docs/a.txt",
+            "type": "file",
+            "size": 0,
+            "owner": "alice",
+            "version": 1,
+            "access": "owner"
+          }
+        ],
+        "next_cursor": null
+      }
+    }
+  },
+  {
+    "request": {
+      "rid": 7,
+      "op": "ACL_GET",
+      "args": {
+        "path": "/docs/a.txt"
+      }
+    },
+    "response": {
+      "rid": 7,
+      "status": "OK",
+      "data": {
+        "access": "owner",
+        "grants": [
+          {
+            "user": "bob",
+            "access": "read"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "request": {
+      "rid": 7,
+      "op": "ACL_SET",
+      "args": {
+        "path": "/docs/a.txt",
+        "user": "bob",
+        "access": "read"
+      }
+    },
+    "response": {
+      "rid": 7,
+      "status": "OK",
+      "data": {}
+    }
+  },
+  {
+    "request": {
+      "rid": 7,
+      "op": "LOG_LIST",
+      "args": {}
+    },
+    "response": {
+      "rid": 7,
+      "status": "OK",
+      "data": {
+        "entries": [
+          {
+            "id": 1,
+            "ts_utc": "2026-11-29T12:00:00Z",
+            "op": "LOGIN",
+            "path": null,
+            "outcome": "ok",
+            "code": null,
+            "bytes": null
+          }
+        ],
+        "next_cursor": null
+      }
+    }
+  },
+  {
+    "request": {
+      "rid": 7,
+      "op": "UPLOAD_INIT",
+      "args": {
+        "path": "/docs/a.txt",
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "response": {
+      "rid": 7,
+      "status": "OK",
+      "data": {
+        "transfer_id": 123,
+        "offset": 0,
+        "chunk_size": 65536
+      }
+    }
+  },
+  {
+    "request": {
+      "rid": 7,
+      "op": "UPLOAD_COMMIT",
+      "args": {
+        "transfer_id": 123
+      }
+    },
+    "response": {
+      "rid": 7,
+      "status": "OK",
+      "data": {
+        "entry": {
+          "id": 3,
+          "name": "a.txt",
+          "path": "/docs/a.txt",
+          "type": "file",
+          "size": 0,
+          "owner": "alice",
+          "version": 1,
+          "access": "owner"
+        },
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  },
+  {
+    "request": {
+      "rid": 7,
+      "op": "TRANSFER_ABORT",
+      "args": {
+        "transfer_id": 123
+      }
+    },
+    "response": {
+      "rid": 7,
+      "status": "OK",
+      "data": {}
+    }
+  },
+  {
+    "request": {
+      "rid": 7,
+      "op": "DOWNLOAD_INIT",
+      "args": {
+        "path": "/docs/a.txt",
+        "expected_id": 3,
+        "expected_version": 1
+      }
+    },
+    "response": {
+      "rid": 7,
+      "status": "OK",
+      "data": {
+        "transfer_id": 124,
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "offset": 0,
+        "chunk_size": 65536
+      }
+    }
+  }
+]

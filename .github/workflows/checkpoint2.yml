@@ -1,0 +1,28 @@
+name: Checkpoint 2 acceptance
+on:
+  push:
+    branches: [main, feat/net-transfer]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build and GUI test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential libsqlite3-dev libssl-dev libcjson-dev python3 python3-tk python3-jsonschema xvfb
+      - name: Real server, fault injection, Tk GUI, deadlines and 100 MiB demo
+        run: |
+          mkdir -p build
+          make release-check 2>&1 | tee build/checkpoint2-acceptance.log
+      - name: Save acceptance output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: checkpoint2-acceptance
+          path: build/checkpoint2-acceptance.log

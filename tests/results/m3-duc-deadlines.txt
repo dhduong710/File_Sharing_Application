@@ -1,0 +1,16 @@
+M3 Duc verification on working-tree snapshot
+Baseline HEAD: 0149826abfb82567dfd4b4b3d6523a1803f3faab + local M0/M1/M2/M3 changes
+Environment: WSL Ubuntu, temporary Linux path without spaces
+Command: make slow-test
+
+PYTHONPATH=tests python3 -m unittest discover -s tests/slow -v
+test_s07_s24_real_idle_progress_absolute_deadlines_and_heartbeat (test_deadlines.DeadlineAcceptance.test_s07_s24_real_idle_progress_absolute_deadlines_and_heartbeat) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 121.086s
+
+OK
+
+Production deadlines seconds: idle=120.124, upload no-progress=29.989, partial header=30.149, trickle absolute=60.007; idle heartbeat survived
+
+Exit code: 0

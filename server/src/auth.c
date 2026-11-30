@@ -1,135 +1,95 @@
 #include "auth.h"
 #include "session.h"
 #include "db.h"
-#include "internal.h"
 #include "resource.h"
 #include "fsp_context.h"
+#include "internal.h"
+#include <limits.h>
+#include <openssl/crypto.h>
 #include <openssl/evp.h>
 #include <openssl/rand.h>
-#include <openssl/crypto.h>
-#include <limits.h>
 #include <stdio.h>
 #include <string.h>
 
-static bool valid_user(const char *s) {
-    if (!s || strlen(s) < 3 || strlen(s) > FSP_USER_MAX) return false;
-    for (; *s; ++s) if (!(*s >= 'a' && *s <= 'z') && !(*s >= '0' && *s <= '9') && *s != '_') return false;
-    return true;
+static bool credentials_valid(const char *user,const char *pw) {
+    size_t n=strlen(user), p=strlen(pw);
+    return n>=3 && n<=32 && strspn(user,"abcdefghijklmnopqrstuvwxyz0123456789_")==n &&
+           p>=8 && p<=128 && valid_utf8((const unsigned char *)pw,p);
 }
-static bool valid_password(const char *s) {
-    if (!s) return false;
-    size_t n = strlen(s);
-    return n >= 8 && n <= FSP_PASSWORD_MAX && valid_utf8((const unsigned char *)s, n);
+static bool derive(const char *pw,const unsigned char salt[16],int iterations,unsigned char hash[32]) {
+    return PKCS5_PBKDF2_HMAC(pw,(int)strlen(pw),salt,16,iterations,EVP_sha256(),32,hash)==1;
 }
-static bool derive(const char *pw, const unsigned char *salt, int iterations, unsigned char *hash) {
-    return PKCS5_PBKDF2_HMAC(pw, (int)strlen(pw), salt, 16, iterations, EVP_sha256(), 32, hash) == 1;
-}
-FspCode auth_register(Db *db, const char *user, const char *pw, uint64_t *uid) {
-    *uid = 0;
-    if (!valid_user(user) || !valid_password(pw)) return FSP_INVALID_REQUEST;
-    unsigned char salt[16], hash[32] = {0};
-    FspCode code = FSP_IO_ERROR;
-    if (RAND_bytes(salt, sizeof(salt)) != 1 || !derive(pw, salt, FSP_KDF_ITERATIONS, hash)) goto clean;
-    namespace_lock();
-    code = db_begin(db);
-    if (code != FSP_OK) goto unlock;
-    sqlite3_stmt *stmt = NULL;
-    sqlite3 *sql = db_sql(db);
-    int rc = sqlite3_prepare_v2(sql, "INSERT INTO users(username,salt,password_hash,kdf_iterations,created_at) VALUES(?,?,?,?,strftime('%Y-%m-%dT%H:%M:%SZ','now'))", -1, &stmt, NULL);
-    if (rc == SQLITE_OK) rc = sqlite3_bind_text(stmt,1,user,-1,SQLITE_TRANSIENT);
-    if (rc == SQLITE_OK) rc = sqlite3_bind_blob(stmt,2,salt,16,SQLITE_TRANSIENT);
-    if (rc == SQLITE_OK) rc = sqlite3_bind_blob(stmt,3,hash,32,SQLITE_TRANSIENT);
-    if (rc == SQLITE_OK) rc = sqlite3_bind_int(stmt,4,FSP_KDF_ITERATIONS);
-    if (rc == SQLITE_OK) rc = sqlite3_step(stmt);
-    int ext = sqlite3_extended_errcode(sql);
-    sqlite3_finalize(stmt);
-    if (rc != SQLITE_DONE) {
-        code = ext == SQLITE_CONSTRAINT_UNIQUE ? FSP_ALREADY_EXISTS : (rc & 255) == SQLITE_CONSTRAINT ? FSP_IO_ERROR : sql_code(rc);
-        goto rollback;
+FspCode auth_register(Db *db,const char *user,const char *pw,uint64_t *uid) {
+    *uid=0; if (!credentials_valid(user,pw)) return FSP_INVALID_REQUEST;
+    unsigned char salt[16],hash[32];
+    if (RAND_bytes(salt,sizeof salt)!=1 || !derive(pw,salt,FSP_KDF_ITERATIONS,hash)) return FSP_IO_ERROR;
+    namespace_lock(); FspCode code=db_begin(db); sqlite3_stmt *q=NULL;
+    if (code==FSP_OK) code=sql_prepare(db,"INSERT INTO users(username,salt,password_hash,kdf_iterations,created_at) VALUES(?,?,?,?,?)",&q);
+    if (code==FSP_OK) {
+        char now[21]; utc_now(now);
+        sqlite3_bind_text(q,1,user,-1,SQLITE_TRANSIENT); sqlite3_bind_blob(q,2,salt,16,SQLITE_TRANSIENT);
+        sqlite3_bind_blob(q,3,hash,32,SQLITE_TRANSIENT); sqlite3_bind_int(q,4,FSP_KDF_ITERATIONS);
+        sqlite3_bind_text(q,5,now,-1,SQLITE_TRANSIENT); code=sql_code(sqlite3_step(q));
     }
-    uint64_t id = (uint64_t)sqlite3_last_insert_rowid(sql);
-    code = resource_create_root(db,id);
-    if (code != FSP_OK) goto rollback;
-    code = db_commit(db);
-    if (code != FSP_OK) goto rollback;
-    *uid = id;
-    goto unlock;
-rollback:
-    db_rollback(db);
-unlock:
+    sqlite3_finalize(q);
+    if (code==FSP_OK) { *uid=(uint64_t)sqlite3_last_insert_rowid(db_sql(db)); code=resource_create_root(db,*uid); }
+    if (code==FSP_OK) code=db_commit(db);
+    if (code!=FSP_OK) { db_rollback(db); *uid=0; }
+    namespace_unlock(); OPENSSL_cleanse(hash,sizeof hash); OPENSSL_cleanse(salt,sizeof salt); return code;
+}
+FspCode auth_login(Db *db,Session *s,const char *user,const char *pw) {
+    if (!credentials_valid(user,pw)) return FSP_INVALID_REQUEST;
+    sqlite3_stmt *q=NULL;
+    FspCode code=sql_prepare(db,"SELECT id,salt,password_hash,kdf_iterations FROM users WHERE username=?",&q);
+    if (code!=FSP_OK) return code;
+    sqlite3_bind_text(q,1,user,-1,SQLITE_TRANSIENT);
+    unsigned char salt[16]={0}, expected[32]={0}, actual[32];
+    uint64_t uid=0; int iterations=FSP_KDF_ITERATIONS;
+    int rc=sqlite3_step(q);
+    if (rc==SQLITE_ROW) {
+        sqlite3_int64 count=sqlite3_column_int64(q,3);
+        if (sqlite3_column_bytes(q,1)!=16 || sqlite3_column_bytes(q,2)!=32 || count<1 || count>INT_MAX) code=FSP_IO_ERROR;
+        else {
+            uid=(uint64_t)sqlite3_column_int64(q,0); memcpy(salt,sqlite3_column_blob(q,1),16);
+            memcpy(expected,sqlite3_column_blob(q,2),32); iterations=(int)count;
+        }
+    } else code=sql_code(rc);
+    sqlite3_finalize(q);
+    if (code==FSP_OK && !derive(pw,salt,iterations,actual)) code=FSP_IO_ERROR;
+    if (code==FSP_OK) {
+        int difference=CRYPTO_memcmp(expected,actual,32);
+        if (!uid || difference) code=FSP_AUTH_FAILED;
+    }
+    OPENSSL_cleanse(actual,sizeof actual); OPENSSL_cleanse(expected,sizeof expected); OPENSSL_cleanse(salt,sizeof salt);
+    if (code!=FSP_OK) return code;
+    Node root; ResourceRef cwd;
+    namespace_lock(); code=node_root(db,uid,&root);
+    if (code==FSP_OK) code=ref_from_node(&root,"/",0,&cwd);
     namespace_unlock();
-clean:
-    OPENSSL_cleanse(hash,sizeof(hash));
-    OPENSSL_cleanse(salt,sizeof(salt));
+    if (code==FSP_OK) code=session_claim(s,uid,user);
+    if (code==FSP_OK) { s->cwd=cwd; s->state=IDLE; }
     return code;
 }
-FspCode auth_login(Db *db, Session *s, const char *user, const char *pw) {
-    if (s->uid || s->state != UNAUTHENTICATED) return FSP_ALREADY_AUTHENTICATED;
-    if (!valid_user(user) || !valid_password(pw)) return FSP_INVALID_REQUEST;
-    unsigned char salt[16] = {0}, expected[32] = {0}, hash[32] = {0};
-    uint64_t uid = 0;
-    int iterations = FSP_KDF_ITERATIONS;
-    sqlite3_stmt *stmt = NULL;
-    FspCode code = FSP_IO_ERROR;
-    int rc = sqlite3_prepare_v2(db_sql(db), "SELECT id,salt,password_hash,kdf_iterations FROM users WHERE username=?", -1,&stmt,NULL);
-    if (rc == SQLITE_OK) rc = sqlite3_bind_text(stmt,1,user,-1,SQLITE_TRANSIENT);
-    if (rc == SQLITE_OK) rc = sqlite3_step(stmt);
-    if (rc == SQLITE_ROW) {
-        sqlite3_int64 k = sqlite3_column_int64(stmt,3);
-        if (sqlite3_column_bytes(stmt,1)!=16 || sqlite3_column_bytes(stmt,2)!=32 || k<=0 || k>INT_MAX) goto done;
-        uid = (uint64_t)sqlite3_column_int64(stmt,0);
-        memcpy(salt,sqlite3_column_blob(stmt,1),16);
-        memcpy(expected,sqlite3_column_blob(stmt,2),32);
-        iterations = (int)k;
-    } else if (rc != SQLITE_DONE) { code=sql_code(rc); goto done; }
-    sqlite3_finalize(stmt); stmt=NULL;
-    if (!derive(pw,salt,iterations,hash)) goto done;
-    int mismatch = CRYPTO_memcmp(hash,expected,32);
-    if (!uid || mismatch) { code=FSP_AUTH_FAILED; goto done; }
-    Node root = {0};
-    namespace_lock();
-    code = node_root(db,uid,&root);
-    namespace_unlock();
-    if (code != FSP_OK) goto done;
-    if (root.owner_id != uid || root.parent_id || root.type != RESOURCE_DIR) { code=FSP_IO_ERROR; goto done; }
-    ResourceRef cwd;
-    code = ref_from_node(&root,"/",0,&cwd);
-    if (code != FSP_OK) goto done;
-    code = session_claim(s,uid,user);
-    if (code == FSP_OK) { s->cwd=cwd; s->state=IDLE; }
-done:
-    sqlite3_finalize(stmt);
-    OPENSSL_cleanse(salt,sizeof(salt)); OPENSSL_cleanse(expected,sizeof(expected)); OPENSSL_cleanse(hash,sizeof(hash));
-    return code;
-}
-FspCode auth_handle(Session *s, Db *db, const Request *req, Reply *out) {
-    out->data=NULL;
-    FspCode code=FSP_UNKNOWN_OP;
-    cJSON *data=cJSON_CreateObject();
-    if (!data) return out->code=FSP_IO_ERROR;
-    const char *user=cJSON_GetStringValue(cJSON_GetObjectItemCaseSensitive(req->args,"username"));
-    const char *pw=cJSON_GetStringValue(cJSON_GetObjectItemCaseSensitive(req->args,"password"));
-    if (!strcmp(req->op,"REGISTER")) {
+FspCode auth_handle(Session *s,Db *db,const Request *req,Reply *out) {
+    cJSON *data=cJSON_CreateObject(); if (!data) return FSP_IO_ERROR;
+    FspCode code=FSP_OK;
+    if (!strcmp(req->op,"LOGOUT")) s->state=CLOSED;
+    else {
+        const char *user=cJSON_GetObjectItemCaseSensitive(req->args,"username")->valuestring;
+        const char *pw=cJSON_GetObjectItemCaseSensitive(req->args,"password")->valuestring;
         uint64_t uid=0;
-        if (s->uid || s->state!=UNAUTHENTICATED) code=FSP_ALREADY_AUTHENTICATED;
-        else {
-            cJSON *id=cJSON_AddNumberToObject(data,"user_id",0);
-            code=id ? auth_register(db,user,pw,&uid) : FSP_IO_ERROR;
-            if (code==FSP_OK) cJSON_SetNumberValue(id,(double)uid);
+        if (!strcmp(req->op,"REGISTER")) code=auth_register(db,user,pw,&uid);
+        else { code=auth_login(db,s,user,pw); uid=s->uid; }
+        if (code==FSP_OK && !cJSON_AddNumberToObject(data,"user_id",(double)uid)) code=FSP_IO_ERROR;
+        if (code==FSP_OK && !strcmp(req->op,"LOGIN")) {
+            char sid[17]; snprintf(sid,sizeof sid,"%016llx",(unsigned long long)s->sid);
+            if (!cJSON_AddStringToObject(data,"username",s->username) || !cJSON_AddStringToObject(data,"session_id",sid) ||
+                !cJSON_AddStringToObject(data,"cwd",s->cwd.path)) { code=FSP_IO_ERROR; session_release(s); }
         }
-    } else if (!strcmp(req->op,"LOGIN")) {
-        char sid[17];
-        snprintf(sid,sizeof(sid),"%016llx",(unsigned long long)s->sid);
-        cJSON *id=cJSON_AddNumberToObject(data,"user_id",0);
-        if (!id || !user || !cJSON_AddStringToObject(data,"username",user) || !cJSON_AddStringToObject(data,"session_id",sid) || !cJSON_AddStringToObject(data,"cwd","/")) code=user?FSP_IO_ERROR:FSP_INVALID_REQUEST;
-        else {
-            code=auth_login(db,s,user,pw);
-            if (code==FSP_OK) cJSON_SetNumberValue(id,(double)s->uid);
-        }
-    } else if (!strcmp(req->op,"LOGOUT")) {
-        code=s->uid && s->state==IDLE ? FSP_OK : FSP_AUTH_REQUIRED;
-        if (code==FSP_OK) s->state=CLOSED;
     }
-    if (code==FSP_OK) out->data=data; else cJSON_Delete(data);
+    if (code!=FSP_OK) {
+        cJSON_Delete(data);
+        if (!strcmp(req->op,"LOGIN") && s->state==IDLE) session_release(s);
+    } else out->data=data;
     return out->code=code;
 }

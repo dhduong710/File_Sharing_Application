@@ -1,0 +1,9 @@
+PYTHONPATH=tests python3 -m unittest discover -s tests/slow -v
+test_s07_s24_real_idle_progress_absolute_deadlines_and_heartbeat (test_deadlines.DeadlineAcceptance) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 120.663s
+
+OK
+
+Production deadlines seconds: idle=120.06, upload no-progress=29.994, partial header=30.032, trickle absolute=60.007; idle heartbeat survived

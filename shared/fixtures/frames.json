@@ -1,0 +1,19 @@
+{
+  "control_pwd_hex": "46534831010100000000001e7b22726964223a372c226f70223a22505744222c2261726773223a7b7d7d",
+  "data_abc_hex": "465348310102000000000013000000000000007b0000000000000000414243",
+  "error": {
+    "rid": 7,
+    "status": "ERROR",
+    "code": "ACCESS_DENIED",
+    "message": "Read access required"
+  },
+  "event": {
+    "rid": 7,
+    "op": "TRANSFER_DONE",
+    "data": {
+      "transfer_id": 124,
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  }
+}
