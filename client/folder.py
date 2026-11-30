@@ -13,16 +13,26 @@ from .models import FolderTransferResult, ManifestItem
 from .protocol import CONSTANTS as P
 
 
-def relative_name(value):
+def relative_name(value, failed=False):
+    if not isinstance(value, str): raise LocalFileError('Invalid manifest path type')
     if value == '.': return value
     parts = value.split('/')
     if not value or value.startswith('/') or any(p in ('', '.', '..') for p in parts):
         raise LocalFileError('Unsafe manifest relative path')
-    for part in parts:
-        if ('\\' in part or len(part.encode('utf-8')) > P['name_max_bytes'] or
-                any(ord(c) < 32 or 127 <= ord(c) <= 159 for c in part)):
+    # Failed incompatible names are preserved losslessly for reporting. They
+    # still pass traversal checks and are revalidated before every retry/I/O.
+    try:
+        sizes = [len(part.encode('utf-8')) for part in parts]
+        length = len(value.encode('utf-8'))
+    except UnicodeEncodeError as exc:
+        if not failed: raise LocalFileError('Local filename is not valid UTF-8') from exc
+        sizes = [len(part.encode('utf-8', 'surrogatepass')) for part in parts]
+        length = len(value.encode('utf-8', 'surrogatepass'))
+    for part, size in zip(parts, sizes):
+        if size > P['name_max_bytes'] or (not failed and
+                ('\\' in part or any(ord(c) < 32 or 127 <= ord(c) <= 159 for c in part))):
             raise LocalFileError('Incompatible local filename')
-    if len(parts) > P['depth_max'] or len(value.encode('utf-8')) > P['path_max_bytes']:
+    if len(parts) > P['depth_max'] or length > P['path_max_bytes']:
         raise LocalFileError('Manifest path exceeds limits')
     return value
 
@@ -37,7 +47,7 @@ def save_manifest(result, exclusive=False):
     path = manifest_path(result)
     data = asdict(result)
     data['local_root'] = str(result.local_root)
-    raw = json.dumps(data, ensure_ascii=False, indent=2).encode('utf-8')
+    raw = json.dumps(data, ensure_ascii=True, indent=2).encode('utf-8')
     with local.directory(path.parent) as parent:
         temp = '.fsp-manifest-' + secrets.token_hex(16) + '.part'
         fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=parent)
@@ -83,7 +93,7 @@ def validate_retry(result):
         raise LocalFileError('Invalid manifest roots or limits')
     seen = set()
     for item in result.items:
-        relative_name(item.relative_path)
+        relative_name(item.relative_path, failed=item.status=='failed')
         if item.relative_path in seen or item.type not in ('file', 'dir') or item.status not in ('completed', 'skipped', 'failed'):
             raise LocalFileError('Invalid manifest item')
         if type(item.size) is not int or not 0 <= item.size <= P['file_max']:

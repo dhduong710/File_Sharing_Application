@@ -1,5 +1,6 @@
 """Real local server fixture; READY synchronization and disposable data only."""
 from pathlib import Path
+import os
 import select
 import socket
 import subprocess
@@ -12,17 +13,18 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class RunningServer:
-    def __init__(self, data_dir=None):
+    def __init__(self, data_dir=None, env=None):
         self.temp = tempfile.TemporaryDirectory(prefix='fsp-m1-') if data_dir is None else None
         self.data_dir = Path(self.temp.name if self.temp else data_dir)
         self.process = None
+        self.env = env
         self.port = None
         self.stderr = ''
 
     def start(self):
         self.process = subprocess.Popen([str(ROOT/'build/fsp_server'), '--port', '0',
                                         '--data-dir', str(self.data_dir)],
-                                       cwd='/tmp', stdin=subprocess.DEVNULL,
+                                       cwd='/tmp', env={**os.environ, **(self.env or {})}, stdin=subprocess.DEVNULL,
                                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         if not select.select([self.process.stdout], [], [], 10)[0]:
             self.stop()
@@ -55,6 +57,13 @@ class RunningServer:
         if self.process.returncode != 0 and self.port is not None:
             raise AssertionError(f'Server exited {self.process.returncode}: {self.stderr}')
         self.process = None
+
+    def expect_crash(self, code=86):
+        process = self.process
+        _, self.stderr = process.communicate(timeout=10)
+        self.process = None
+        if process.returncode != code:
+            raise AssertionError(f'Expected crash {code}, got {process.returncode}: {self.stderr}')
 
     def __enter__(self):
         try: return self.start()

@@ -26,9 +26,11 @@ class AppController:
         self._current = None
         self._next_id = 1
         self._closing = False
+        self._closed = False
+        self._drain_after = None
         self._worker = threading.Thread(target=self._run, name='fsp-network', daemon=True)
         self._worker.start()
-        self._root.after(50, self._drain)
+        self._drain_after = self._root.after(50, self._drain)
 
     def _assert_main(self):
         if threading.get_ident() != self._main:
@@ -83,6 +85,9 @@ class AppController:
         if self._closing: return
         self._closing = True
         self._session = None
+        if self._drain_after is not None:
+            self._root.after_cancel(self._drain_after)
+            self._drain_after = None
         if self._current is not None: self._current[1].set()
         self._conn.interrupt()
         self._jobs.put(_STOP)
@@ -93,7 +98,15 @@ class AppController:
             self._root.after(25, self._finish_close)
         else:
             self._worker.join()
+            # Release UI callbacks, pending results and exception tracebacks on
+            # the Tk thread before destroying widgets/interpreter commands.
+            self._current = None
+            for pending in (self._events, self._jobs):
+                while True:
+                    try: pending.get_nowait()
+                    except queue.Empty: break
             self._root.destroy()
+            self._closed = True
 
     def _run(self):
         heartbeat_at = time.monotonic() + CONSTANTS['ping_seconds']
@@ -142,10 +155,11 @@ class AppController:
                 if isinstance(result, TransportError): self._conn.close()
             self._events.put(('terminal', job_id, success, result, self._conn.connected))
             # Release job closures immediately (a login closure may contain a password).
-            del item, job
+            del item, job, result
             heartbeat_at = time.monotonic() + CONSTANTS['ping_seconds']
 
     def _drain(self):
+        self._drain_after = None
         if self._closing: return
         try:
             while True:
@@ -174,4 +188,4 @@ class AppController:
         except queue.Empty:
             pass
         finally:
-            if not self._closing: self._root.after(50, self._drain)
+            if not self._closing: self._drain_after = self._root.after(50, self._drain)

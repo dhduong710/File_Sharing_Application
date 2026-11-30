@@ -160,8 +160,6 @@ FspCode mutation_handle(Session *s,Db *db,const Request *req,Reply *out) {
             }
             sqlite3_finalize(q);
         }
-        if (code==FSP_OK) code=db_commit(db);
-        if (code!=FSP_OK) db_rollback(db); else committed=true;
     }
     if (code==FSP_OK && !del) {
         ResourceRef result; Entry entry;
@@ -173,6 +171,8 @@ FspCode mutation_handle(Session *s,Db *db,const Request *req,Reply *out) {
             if (!e || !cJSON_AddItemToObject(data,"entry",e)) { cJSON_Delete(e); code=FSP_IO_ERROR; }
         }
     }
+    if (code==FSP_OK) code=db_commit(db);
+    if (code!=FSP_OK) db_rollback(db); else committed=true;
     reservation_release(&res); namespace_unlock();
     for(size_t i=0;i<tree.count;++i) {
         staging_discard(db,tree.items[i].stage);

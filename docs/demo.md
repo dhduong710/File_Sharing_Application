@@ -1,4 +1,15 @@
-# Reproducible demonstrations
+# Checkpoint 2 release demonstration
+
+Use `python3 -m scripts.demo_checkpoint2 --host 127.0.0.1 --port 9090` for the
+full Volume I §7 sequence. It extends the M2 workflow below with real split/
+coalesced framing, a third client's rejected duplicate login, interrupted upload
+cleanup and fresh retry, and explicit STAT reconciliation. It prints
+`CHECKPOINT 2 DEMO PASS`. `make demo-test` starts a disposable server and runs
+this default 100 MiB demonstration; `make release-check` includes all checks.
+
+The [Vietnamese handover](checkpoint2-handover.md) assigns presenter steps and
+explains each member's modules, locks, ownership and recovery behavior.
+
 
 ## M2 automated real-server demo
 

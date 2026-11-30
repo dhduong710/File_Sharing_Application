@@ -35,16 +35,16 @@ static FspCode mkdir_op(Db *db,Session *s,const char *path,cJSON *data) {
     }
     sqlite3_finalize(q);
     uint64_t id=(uint64_t)sqlite3_last_insert_rowid(db_sql(db));
-    if (code==FSP_OK) code=db_commit(db);
-    if (code!=FSP_OK) db_rollback(db);
-    reservation_release(&reservation);
-    if (code!=FSP_OK) return code;
     char canonical[4097]; ResourceRef ref; Entry entry;
-    code=path_append(parent.path,name,canonical);
+    if (code==FSP_OK) code=path_append(parent.path,name,canonical);
     if (code==FSP_OK) code=node_by_id(db,id,&node);
     if (code==FSP_OK) code=ref_from_node(&node,canonical,parent.anchor_id,&ref);
     if (code==FSP_OK) code=resource_stat(db,s,&ref,&entry);
-    return code==FSP_OK?add_entry(data,&entry):code;
+    if (code==FSP_OK) code=add_entry(data,&entry);
+    if (code==FSP_OK) code=db_commit(db);
+    if (code!=FSP_OK) db_rollback(db);
+    reservation_release(&reservation);
+    return code;
 }
 typedef struct { cJSON *array; uint64_t cursor,seen,returned; unsigned limit; size_t bytes; bool more; } Page;
 static FspCode page_entry(Db *db,Session *s,const ResourceRef *ref,Page *page) {

@@ -1,4 +1,5 @@
 """Actual Tk panels + two independent controllers + real C server (Xvfb)."""
+import gc
 import os
 from pathlib import Path
 import tempfile
@@ -41,12 +42,16 @@ class GuiSmokeTests(unittest.TestCase):
         for app in (self.bob,self.alice):
             if not app.controller._closing: app.controller.close()
         deadline=time.monotonic()+5
-        while any(a.controller._worker.is_alive() for a in (self.alice,self.bob)) and time.monotonic()<deadline:
+        while not all(a.controller._closed for a in (self.alice,self.bob)) and time.monotonic()<deadline:
             try: self.root.update()
             except tk.TclError: break
             time.sleep(.01)
-        try: self.root.destroy()
-        except tk.TclError: pass
+        self.assertTrue(all(a.controller._closed for a in (self.alice,self.bob)))
+        # Dispose old Tk objects on their creating thread before the next test
+        # starts new network workers which can otherwise trigger cyclic GC.
+        self.alice=self.bob=self.root=self.other=None
+        del app
+        gc.collect()
         self.server.__exit__(None,None,None)
         self.temp.cleanup()
 
@@ -117,3 +122,40 @@ class GuiSmokeTests(unittest.TestCase):
         self.bob.account.logout(); self.idle(self.bob)
         self.assertIsNone(self.bob.controller.session)
         self.assertFalse(self.bob.browser.entries)
+
+    def test_s20_close_window_during_real_transfer_drains_worker(self):
+        self.login(self.alice,'alice'); self.login(self.bob,'bob')
+        source=self.path/'large'
+        with source.open('wb') as f: f.truncate(8*1024*1024)
+        upload=TransferService.upload
+        def paced(service,local,remote,progress,cancel):
+            def report(*args): progress(*args); time.sleep(.01)
+            return upload(service,local,remote,report,cancel)
+        with patch.object(TransferService,'upload',paced):
+            self.bob.transfer.upload_file(source,'/closing')
+            self.pump(lambda:self.bob.transfer.bar['value']>0)
+            before=self.bob.transfer.status.get()
+            self.bob.controller.close()
+            self.pump(lambda:not self.bob.controller._worker.is_alive())
+        self.assertFalse(self.bob.controller._conn.connected)
+        self.alice.browser.refresh(); self.idle(self.alice)
+        self.assertTrue(self.alice.controller.session)
+        conn=self.server.connection()
+        try:
+            conn.request('LOGIN',dict(username='bob',password='gui-password'))
+            from client.errors import FspError
+            with self.assertRaises(FspError) as error: conn.request('STAT',dict(path='/closing'))
+            self.assertEqual(error.exception.code,'NOT_FOUND')
+        finally: conn.close()
+        self.assertNotIn('verified',before.lower())
+        self.assertEqual(list((self.server.data_dir/'staging').iterdir()),[])
+
+    def test_s26_gui_reports_unrepresentable_local_filename(self):
+        self.login(self.alice,'alice')
+        source=self.path/'names'; source.mkdir(); (source/'valid.txt').write_text('Xin chào')
+        fd=os.open(os.fsencode(source)+b'/bad-\xff',os.O_WRONLY|os.O_CREAT,0o600); os.close(fd)
+        self.alice.transfer.upload_folder(source,'/names'); self.idle(self.alice)
+        self.assertIn('incomplete',self.alice.transfer.status.get().lower())
+        self.assertTrue(self.alice.controller.session)
+        values=[self.alice.transfer.table.item(i) for i in self.alice.transfer.table.get_children()]
+        self.assertEqual(sum('failed' in item['values'] for item in values),1)

@@ -4,7 +4,7 @@ C11/Linux server and Python 3.10+/Tkinter client using the custom FSP/1 TCP
 protocol. Ownership: Dương (network/transfers), Bảo (auth/ACL/audit), Đức
 (resources/DB/main GUI).
 
-The **M2 implementation** includes all 21 commands and the integrated desktop
+The **Checkpoint 2 implementation (M3/M4)** includes all 21 commands and the integrated desktop
 client: verified file/folder transfers, file management, shared resources,
 search, permissions and private activity history. Production binaries and the
 demo use real handlers, SQLite metadata and immutable file blobs.
@@ -45,19 +45,25 @@ defaults; config/server.example.conf documents defaults and is not loaded.
 make contract-test
 make test
 make gui-test                  # real Tk windows/server under Xvfb
-python3 -m scripts.demo_m2 --host 127.0.0.1 --port 9090
+make hardening-test            # deterministic storage/crash/concurrency faults
+make slow-test                 # actual 120/30/60-second deadlines (~2 minutes)
+make demo-test                 # real 100 MiB checkpoint demo on a temporary server
+make release-check             # complete local acceptance sequence
+python3 -m scripts.demo_checkpoint2 --host 127.0.0.1 --port 9090
 ```
 
-The M2 demo uses two disposable accounts, transfers 100 MiB with exact SHA-256,
+The checkpoint demo uses two disposable accounts, transfers 100 MiB with exact SHA-256,
 preserves nested/empty directories, exercises operations/search/ACL/log, and
-checks denial/revocation/conflicts. It prints `M2 DEMO PASS` in its JSON summary.
+checks denial/revocation/conflicts. It prints `CHECKPOINT 2 DEMO PASS` in its JSON summary. It also verifies
+fragmented/coalesced framing, duplicate login, interruption/retry and STAT reconciliation.
 Use a disposable server data directory; demo credentials are generated in memory
 and are neither printed nor saved. `--size-mib 1` offers a shorter rehearsal.
 
 Tests use disposable data and localhost TCP; no external service is contacted.
 The separate M0 contract peer remains test-only. GUI tests explicitly skip if
 DISPLAY is absent; `make gui-test` supplies Xvfb. See
-[M2 evidence](tests/results/m2.md) for measured results and remaining M3/M4 work.
+[Checkpoint 2 acceptance](tests/results/checkpoint2.md) for the final matrix
+and [Vietnamese handover guide](docs/checkpoint2-handover.md) for the team demo.
 `make clean` removes only build output. The test-only jsonschema dependency can
 also be installed from requirements-dev.txt in a virtual environment.
 
@@ -97,8 +103,11 @@ actual successful publication.
 `make generate` regenerates derived constants and schemas;
 `python3 scripts/generate_contract.py --check` detects drift. M2 preserves the
 public headers, schemas and `fsp-contract-v1` tag, including the previously
-approved UTF-8 password correction. M3 is the full robustness acceptance pass;
-M4 adds team acceptance and the checkpoint release tag.
+approved UTF-8 password correction. M3 adds OS/SQLite fault injection, crash/restart boundaries, real deadlines
+and robustness fixes; M4 supplies clean-clone acceptance, the complete live
+demo, handover and the local checkpoint release tag. Individual teammate
+rehearsals are a human checklist, not an automated-test claim. GitHub push is
+left to the user as requested; commands are in the handover guide.
 
 The M1 interactive navigation CLI and demo remain available as
 `python3 -m client.cli` and `python3 -m scripts.demo_m1`.

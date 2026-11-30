@@ -5,6 +5,10 @@ from tkinter import ttk
 from .errors import TransportError
 
 
+def display_text(value):
+    return str(value).encode('utf-8', 'backslashreplace').decode('utf-8')
+
+
 def guard(entry):
     return {'expected_id': entry['id'], 'expected_version': entry['version']} if entry and entry['id'] else {}
 
@@ -34,7 +38,7 @@ class Panel(ttk.Frame):
         return True
 
     def error(self, error):
-        self.status.set(str(error))
+        self.status.set(display_text(error))
 
     def submit(self, job, success, progress=None, authenticated=True):
         if not self.ready(authenticated): return None

@@ -56,7 +56,7 @@ FspCode transfer_handle(Session *s,Db *db,const Request *req,Reply *out) {
         uint64_t id=(uint64_t)cJSON_GetObjectItemCaseSensitive(req->args,"transfer_id")->valuedouble;
         if (!t || id!=t->id) { s->state=CLOSED; return FSP_INVALID_STATE; }
         t->aborted=!strcmp(req->op,"TRANSFER_ABORT");
-        FspCode code=FSP_OK;
+        FspCode code=FSP_OK; bool published=false;
         cJSON *data=cJSON_CreateObject(); if (!data) code=FSP_IO_ERROR;
         if (code==FSP_OK && !strcmp(req->op,"UPLOAD_COMMIT")) {
             VerifiedUpload v={.size=t->offset}; strcpy(v.staged_name,t->stage);
@@ -69,12 +69,16 @@ FspCode transfer_handle(Session *s,Db *db,const Request *req,Reply *out) {
             Entry entry;
             if (code==FSP_OK) { namespace_lock(); code=resource_publish(db,s,&t->upload_res,&v,&entry); namespace_unlock(); }
             if (code==FSP_OK) {
+                published=true;
                 cJSON *e=entry_to_json(&entry);
                 if (!e || !cJSON_AddItemToObject(data,"entry",e)) { cJSON_Delete(e); code=FSP_IO_ERROR; }
                 if (code==FSP_OK && !cJSON_AddStringToObject(data,"sha256",v.sha256)) code=FSP_IO_ERROR;
             }
         }
-        transfer_audit(s,db,code,false); transfer_cleanup(s,db);
+        /* After publication, a reply allocation failure is an unknown outcome
+         * to the client. Close so it reconciles; never send a false ERROR. */
+        if (published && code!=FSP_OK) s->state=CLOSED;
+        transfer_audit(s,db,published?FSP_OK:code,false); transfer_cleanup(s,db);
         if (code!=FSP_OK) cJSON_Delete(data); else out->data=data;
         return code;
     }

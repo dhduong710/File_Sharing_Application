@@ -8,7 +8,7 @@ CONTRACT_SOURCES = server/src/net.c server/src/frame.c server/src/codes.c
 HEADERS = $(wildcard server/include/*.h) $(wildcard server/src/*.h)
 SERVER_SOURCES = $(wildcard server/src/*.c)
 
-.PHONY: all generate contract-test server test gui-test clean
+.PHONY: all generate contract-test server test gui-test hardening-test slow-test demo-test release-check clean
 all: contract-test
 
 generate:
@@ -32,9 +32,27 @@ build/fsp_server: $(SERVER_SOURCES) $(HEADERS) build/assets.h
 	mkdir -p build
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(SERVER_SOURCES) -o build/fsp_server $(LDLIBS)
 
-test: server build/contract_peer
+test: server build/contract_peer build/io_faults.so
 	$(PYTHON) scripts/generate_contract.py --check
 	$(PYTHON) -m unittest discover -s tests -v
+
+build/io_faults.so: tests/faults/io_faults.c
+	mkdir -p build
+	$(CC) -std=c11 -Wall -Wextra -Werror -fPIC -shared $< -o $@ -ldl -pthread
+
+hardening-test: server build/io_faults.so
+	$(PYTHON) -m unittest discover -s tests -p 'test_hardening.py' -v
+
+slow-test: server
+	PYTHONPATH=tests $(PYTHON) -m unittest discover -s tests/slow -v
+
+demo-test: server
+	PYTHONPATH=. $(PYTHON) tests/demo_acceptance.py
+
+release-check: contract-test
+	xvfb-run -a $(MAKE) test
+	$(MAKE) slow-test
+	$(MAKE) demo-test
 
 gui-test: server
 	xvfb-run -a $(PYTHON) -m unittest discover -s tests -p 'test_gui_smoke.py' -v

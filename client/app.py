@@ -39,8 +39,15 @@ class Application:
             self.tabs.add(widget,text=title)
         self._session=None
         self._control_state=None
+        self._poll_after=None
+        root.bind('<Destroy>',self.destroyed,add='+')
         root.protocol('WM_DELETE_WINDOW',self.controller.close)
         self.poll()
+
+    def destroyed(self,event):
+        if event.widget is self.root and self._poll_after is not None:
+            self.root.after_cancel(self._poll_after)
+            self._poll_after=None
 
     def selected(self,entry):
         self.sharing.set_entry(entry)
@@ -75,6 +82,8 @@ class Application:
             (self.transfer.download_folder if entry['type']=='dir' else self.transfer.download_file)(entry,Path(path))
 
     def poll(self):
+        self._poll_after=None
+        if self.controller._closing: return
         session=self.controller.session
         sid=session['session_id'] if session else None
         if sid!=self._session:
@@ -97,7 +106,7 @@ class Application:
         self.transfer.cancel_button.configure(state='normal' if busy and self.transfer.job_id is not None else 'disabled')
         e=self.sharing.entry
         self.sharing.apply_button.configure(state='normal' if session and not busy and e and e['access']=='owner' and e['id'] else 'disabled')
-        self.root.after(100,self.poll)
+        self._poll_after=self.root.after(100,self.poll)
 
 
 def main():

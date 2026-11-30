@@ -38,7 +38,7 @@ static void *serve(void *arg) {
     Worker *w=arg; Session session; Db *db=NULL;
     FspCode code=session_init(&session,w->fd);
     if (code==FSP_OK) code=db_open(w->data_dir,&db);
-    bool logout=false;
+    bool logout=false; unsigned failed_logins=0;
     while (code==FSP_OK && !stopping) {
         Frame frame; FspCode why;
         IoResult io=frame_read(session.fd,&frame,&why,monotonic_ms()+(session.state==RECEIVING?FSP_PROGRESS_MS:FSP_IDLE_MS));
@@ -52,6 +52,7 @@ static void *serve(void *arg) {
         code=request_parse(&frame,&root,&request); frame_free(&frame);
         if (code!=FSP_OK) break;
         Reply reply={0}; code=dispatch(&session,db,&request,&reply);
+        bool login_limit=!strcmp(request.op,"LOGIN") && code==FSP_AUTH_FAILED && ++failed_logins>=5;
         bool fatal=session.state==CLOSED && !(code==FSP_OK && !strcmp(request.op,"LOGOUT"));
         const char *audit_op=code==FSP_UNKNOWN_OP?"UNKNOWN":request.op[0]?request.op:"INVALID_REQUEST";
         const char *audit_path=NULL;
@@ -66,7 +67,7 @@ static void *serve(void *arg) {
         logout=code==FSP_OK && !strcmp(request.op,"LOGOUT");
         if (!fatal) io=reply_send(session.fd,request.rid,&reply);
         reply_free(&reply); cJSON_Delete(root);
-        if (fatal || io!=IO_OK || logout) break;
+        if (fatal || io!=IO_OK || logout || login_limit) break;
         if (session.state==SENDING && transfer_stream_download(&session,db)!=IO_OK) { code=FSP_IO_ERROR; break; }
         code=FSP_OK; /* Recoverable ERROR preserves the connection. */
     }

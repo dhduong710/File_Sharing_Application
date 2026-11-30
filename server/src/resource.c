@@ -128,12 +128,15 @@ FspCode storage_promote(Db *db,const char *stage,uint64_t size,char blob[33]) {
     int fd=openat(storage_dir(db,true),stage,O_RDONLY|O_NOFOLLOW|O_CLOEXEC);
     if (fd<0) return FSP_IO_ERROR;
     struct stat st;
-    bool valid=!fstat(fd,&st) && S_ISREG(st.st_mode) && (uint64_t)st.st_size==size && !fsync(fd);
-    close(fd); if (!valid) return FSP_IO_ERROR;
+    bool valid=!fstat(fd,&st) && S_ISREG(st.st_mode) && (uint64_t)st.st_size==size;
+    int synced=valid?fsync(fd):-1; int saved=errno;
+    close(fd);
+    if (!valid) return FSP_IO_ERROR;
+    if (synced) return saved==ENOSPC?FSP_NO_SPACE:FSP_IO_ERROR;
     for (unsigned i=0;i<8;++i) {
         FspCode code=random_name(blob); if (code!=FSP_OK) return code;
         if (!linkat(storage_dir(db,true),stage,storage_dir(db,false),blob,0)) {
-            if (fsync(storage_dir(db,false))) { storage_unlink(db,blob); blob[0]=0; return FSP_IO_ERROR; }
+            if (fsync(storage_dir(db,false))) { int saved=errno; storage_unlink(db,blob); blob[0]=0; return saved==ENOSPC?FSP_NO_SPACE:FSP_IO_ERROR; }
             staging_discard(db,stage); return FSP_OK;
         }
         if (errno!=EEXIST) break;

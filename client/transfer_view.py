@@ -4,7 +4,7 @@ from tkinter import filedialog, ttk
 from .errors import UncertainUploadError
 from .folder import load_manifest, manifest_path
 from .models import FolderTransferResult
-from .ui_common import Panel, guard
+from .ui_common import Panel, guard, display_text
 
 
 class TransferView(Panel):
@@ -28,7 +28,7 @@ class TransferView(Panel):
 
     def update_progress(self,done,total,path):
         self.bar['value']=100*done/total if total else 0
-        self.detail.set(f'{path}: {done:,} / {total:,} bytes transferred')
+        self.detail.set(display_text(f'{path}: {done:,} / {total:,} bytes transferred'))
 
     def error(self,exc):
         self.job_id=None
@@ -43,10 +43,10 @@ class TransferView(Panel):
             self.retry_result=result
             self.table.delete(*self.table.get_children())
             for item in result.items:
-                self.table.insert('','end',text=item.relative_path,values=(item.type,item.status,item.error_code or ''))
+                self.table.insert('','end',text=display_text(item.relative_path),values=(item.type,item.status,item.error_code or ''))
             failed=sum(i.status=='failed' for i in result.items)
             complete=not result.interrupted and not failed
-            self.status.set(('Folder completed' if complete else f'Folder incomplete: {failed} failed; interrupted={result.interrupted}')+f'. Manifest: {manifest_path(result)}')
+            self.status.set(('Folder completed' if complete else f'Folder incomplete: {failed} failed; interrupted={result.interrupted}')+f'. Manifest: {display_text(manifest_path(result))}')
             if complete: self.bar['value']=100
             self.on_changed()
         else:
