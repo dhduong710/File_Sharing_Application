@@ -12,6 +12,7 @@
 #include <unistd.h>
 
 struct Db { sqlite3 *sql; int root, blobs, staging; };
+int storage_dir(Db *db, bool staging) { return staging?db->staging:db->blobs; }
 static int instance_lock = -1;
 
 FspCode sql_code(int rc) {

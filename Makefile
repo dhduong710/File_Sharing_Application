@@ -8,7 +8,7 @@ CONTRACT_SOURCES = server/src/net.c server/src/frame.c server/src/codes.c
 HEADERS = $(wildcard server/include/*.h) $(wildcard server/src/*.h)
 SERVER_SOURCES = $(wildcard server/src/*.c)
 
-.PHONY: all generate contract-test server test clean
+.PHONY: all generate contract-test server test gui-test clean
 all: contract-test
 
 generate:
@@ -35,6 +35,9 @@ build/fsp_server: $(SERVER_SOURCES) $(HEADERS) build/assets.h
 test: server build/contract_peer
 	$(PYTHON) scripts/generate_contract.py --check
 	$(PYTHON) -m unittest discover -s tests -v
+
+gui-test: server
+	xvfb-run -a $(PYTHON) -m unittest discover -s tests -p 'test_gui_smoke.py' -v
 
 clean:
 	$(PYTHON) -c "import shutil; shutil.rmtree('build', ignore_errors=True)"

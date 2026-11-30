@@ -24,13 +24,14 @@ controller and transfer methods are explicit interface stubs. The test-only C
 PING peer uses cJSON to handle fixtures; strict C JSON parsing and state dispatch
 remain M1 work. It cannot authenticate or authorize any resource.
 
-The preceding paragraph describes the frozen M0 tag. The current M1 checkout
-implements the real listener/dispatcher, connection/controller, registration,
-login/logout, directory navigation/creation, STAT and persistence. See
-tests/results/m1.md. ACL read checks and reservations support this slice;
-ACL editing, audit listing, search, other mutations, transfers and panels remain
-M2. Known M2 commands currently return INVALID_STATE after normal envelope,
-authentication and schema validation. No M2 command reports fake success.
+The preceding paragraph describes the frozen M0 tag. The current M2 checkout
+implements all public provider APIs and all 21 operations. The C listener,
+auth/session, namespace/storage, ACL/audit/search/mutations and transfer engine
+are connected to the real Python connection, transfer service and Tk panels.
+No handler returns placeholder success or a milestone-only INVALID_STATE.
+Private helpers in server/src/internal.h coordinate storage and tree operations;
+no frozen public header or wire schema was changed for M2. Technical evidence
+is in tests/results/m2.md; historical M1 evidence remains in tests/results/m1.md.
 
 M1 schema correction for review: Volume I §3.1 specifies 8–128 UTF-8 **bytes**
 for passwords. The M0 generator accidentally required 8 characters. M1 uses
@@ -66,9 +67,9 @@ normative behavior is unchanged. The original M0 tag is not moved.
   fd → decrement worker count exactly once. Transfer cleanup never unregisters
   session; session_release never closes fd. Shutdown drains workers first.
 
-SQL migrations contain DDL only. M1 db_init must enable WAL, apply both migrations
-in one transaction, set user_version=1, reject unsupported nonzero versions,
-sweep stale staging/orphans, and fail closed on missing committed blobs.
+SQL migrations contain DDL only. db_init enables WAL, applies both migrations
+in one transaction, sets user_version=1, rejects unsupported nonzero versions,
+sweeps stale staging/orphans, and fails closed on missing committed blobs.
 Each connection enables foreign keys, synchronous=FULL and busy_timeout=3000.
 SQL alone does not enforce route/ACL/cycle/depth/root mutation business rules.
 
@@ -101,7 +102,7 @@ publish without overwrite. Folder retry state stores no credentials.
 | Đức review | Group agreement confirmed by user, 2026-11-30 |
 | `fsp-contract-v1` tag | Authorized by user after group agreement; points to the final handover commit |
 | M1 | Real workflow implemented; see current test evidence in tests/results/m1.md |
-| M2 | Real features, transfers, folder walker and all panels |
+| M2 | All real handlers/client panels implemented; measured evidence in tests/results/m2.md; team sign-off remains a group review |
 | M3 | P0 S01–S22 acceptance evidence, P1 separately recorded |
 | M4 | Clean clone, two clients, live demo and checkpoint2-demo release |
 

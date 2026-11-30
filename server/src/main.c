@@ -4,6 +4,7 @@
 #include "frame.h"
 #include "net.h"
 #include "audit.h"
+#include "transfer.h"
 #include "internal.h"
 #include <arpa/inet.h>
 #include <errno.h>
@@ -27,9 +28,9 @@ static void signal_stop(int signo) {
     (void)signo; int saved=errno; stopping=1;
     unsigned char byte=1; ssize_t ignored=write(wake_pipe[1],&byte,1); (void)ignored; errno=saved;
 }
-static void audit_summary(Db *db,const Session *s,const char *op,FspCode code) {
+static void audit_summary(Db *db,const Session *s,const char *op,FspCode code,const char *path) {
     if (!db) return;
-    AuditEvent event={.sid=s->sid,.uid=s->uid,.op=op,.outcome=code==FSP_OK?"ok":"error",.code=code};
+    AuditEvent event={.sid=s->sid,.uid=s->uid,.op=op,.path=path,.outcome=code==FSP_OK?"ok":"error",.code=code};
     if ((!strcmp(op,"LOGIN") || !strcmp(op,"REGISTER")) && code!=FSP_OK) event.uid=0;
     (void)audit_write(db,&event);
 }
@@ -40,23 +41,38 @@ static void *serve(void *arg) {
     bool logout=false;
     while (code==FSP_OK && !stopping) {
         Frame frame; FspCode why;
-        IoResult io=frame_read(session.fd,&frame,&why,monotonic_ms()+FSP_IDLE_MS);
+        IoResult io=frame_read(session.fd,&frame,&why,monotonic_ms()+(session.state==RECEIVING?FSP_PROGRESS_MS:FSP_IDLE_MS));
         if (io!=IO_OK) { code=why!=FSP_OK?why:io==IO_EOF?FSP_OK:FSP_IO_ERROR; break; }
+        if (frame.kind==FSP_DATA) {
+            code=transfer_data(&session,db,&frame); frame_free(&frame);
+            if (code!=FSP_OK) break;
+            continue;
+        }
         Request request; cJSON *root=NULL;
         code=request_parse(&frame,&root,&request); frame_free(&frame);
         if (code!=FSP_OK) break;
         Reply reply={0}; code=dispatch(&session,db,&request,&reply);
         bool fatal=session.state==CLOSED && !(code==FSP_OK && !strcmp(request.op,"LOGOUT"));
         const char *audit_op=code==FSP_UNKNOWN_OP?"UNKNOWN":request.op[0]?request.op:"INVALID_REQUEST";
-        audit_summary(db,&session,audit_op,code);
+        const char *audit_path=NULL;
+        if (code==FSP_OK) {
+            const cJSON *entry=cJSON_GetObjectItemCaseSensitive(reply.data,"entry");
+            const cJSON *path=entry?cJSON_GetObjectItemCaseSensitive(entry,"path"):cJSON_GetObjectItemCaseSensitive(request.args,"path");
+            if (cJSON_IsString(path)) audit_path=path->valuestring;
+        }
+        if (strcmp(request.op,"LOG_LIST") && strcmp(request.op,"UPLOAD_COMMIT") && strcmp(request.op,"TRANSFER_ABORT") &&
+            (code!=FSP_OK || (strcmp(request.op,"UPLOAD_INIT") && strcmp(request.op,"DOWNLOAD_INIT"))))
+            audit_summary(db,&session,audit_op,code,audit_path);
         logout=code==FSP_OK && !strcmp(request.op,"LOGOUT");
         if (!fatal) io=reply_send(session.fd,request.rid,&reply);
         reply_free(&reply); cJSON_Delete(root);
         if (fatal || io!=IO_OK || logout) break;
+        if (session.state==SENDING && transfer_stream_download(&session,db)!=IO_OK) { code=FSP_IO_ERROR; break; }
         code=FSP_OK; /* Recoverable ERROR preserves the connection. */
     }
-    if (!logout) audit_summary(db,&session,"DISCONNECT",code);
-    /* M1 cannot install TransferContext; M2 adds transfer_cleanup before release. */
+    if (!logout) audit_summary(db,&session,"DISCONNECT",code,NULL);
+    transfer_record_failure(&session,db,code);
+    transfer_cleanup(&session,db);
     session_release(&session); db_close(db);
     pthread_mutex_lock(&workers_lock);
     close(w->fd); w->fd=-1; w->state=2;

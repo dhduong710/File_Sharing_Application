@@ -5,6 +5,10 @@
 #include "frame.h"
 #include "fsp_context.h"
 #include "internal.h"
+#include "transfer.h"
+#include "acl.h"
+#include "audit.h"
+#include "search.h"
 #include "assets.h"
 #include <stdlib.h>
 #include <string.h>
@@ -63,7 +67,7 @@ FspCode dispatch(Session *s, Db *db, const Request *req, Reply *out) {
     memset(out,0,sizeof *out); FspCode code=FSP_OK;
     if (req->rid<=s->last_rid) { s->state=CLOSED; return out->code=FSP_BAD_JSON; }
     s->last_rid=req->rid;
-    if (s->state!=IDLE && s->state!=UNAUTHENTICATED) {
+    if (s->state!=IDLE && s->state!=UNAUTHENTICATED && s->state!=RECEIVING) {
         s->state=CLOSED; return out->code=FSP_INVALID_STATE;
     }
     const cJSON *schema=cJSON_GetObjectItemCaseSensitive(commands,req->op);
@@ -73,6 +77,7 @@ FspCode dispatch(Session *s, Db *db, const Request *req, Reply *out) {
     else if (s->state==IDLE && (!strcmp(req->op,"LOGIN") || !strcmp(req->op,"REGISTER"))) code=FSP_ALREADY_AUTHENTICATED;
     else if (s->state==IDLE && (!strcmp(req->op,"UPLOAD_COMMIT") || !strcmp(req->op,"TRANSFER_ABORT"))) code=FSP_INVALID_STATE;
     else if (!schema_matches(req->args,cJSON_GetObjectItemCaseSensitive(schema,"args"))) code=FSP_INVALID_REQUEST;
+    if (s->state==RECEIVING && (code!=FSP_OK || (strcmp(req->op,"UPLOAD_COMMIT") && strcmp(req->op,"TRANSFER_ABORT")))) { s->state=CLOSED; return out->code=FSP_INVALID_STATE; }
     if (code!=FSP_OK) return out->code=code;
     if (s->state==IDLE) {
         namespace_lock(); code=cwd_validate(db,s); namespace_unlock();
@@ -82,7 +87,11 @@ FspCode dispatch(Session *s, Db *db, const Request *req, Reply *out) {
         out->data=cJSON_CreateObject(); code=out->data?FSP_OK:FSP_IO_ERROR;
     } else if (!strcmp(req->op,"REGISTER") || !strcmp(req->op,"LOGIN") || !strcmp(req->op,"LOGOUT")) code=auth_handle(s,db,req,out);
     else if (!strcmp(req->op,"MKDIR") || !strcmp(req->op,"LIST") || !strcmp(req->op,"PWD") || !strcmp(req->op,"CD") || !strcmp(req->op,"STAT")) code=ops_handle(s,db,req,out);
-    else code=FSP_INVALID_STATE; /* Known M2 operation is not available in this milestone. */
+    else if (!strncmp(req->op,"UPLOAD_",7) || !strcmp(req->op,"DOWNLOAD_INIT") || !strcmp(req->op,"TRANSFER_ABORT")) code=transfer_handle(s,db,req,out);
+    else if (!strncmp(req->op,"ACL_",4)) code=acl_handle(s,db,req,out);
+    else if (!strcmp(req->op,"LOG_LIST")) code=audit_handle(s,db,req,out);
+    else if (!strcmp(req->op,"SEARCH")) code=search_handle(s,db,req,out);
+    else code=mutation_handle(s,db,req,out);
     if (code!=FSP_OK) { cJSON_Delete(out->data); out->data=NULL; }
     return out->code=code;
 }

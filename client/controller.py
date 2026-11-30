@@ -6,7 +6,7 @@ from typing import Any, Callable
 
 from .connection import FspConnection
 from .errors import CancelledError, TransportError, UncertainUploadError
-from .models import Progress, SessionData
+from .models import DownloadResult, FolderTransferResult, UploadResult, Progress, SessionData
 from .protocol import CONSTANTS
 from .transfer import TransferService
 
@@ -130,7 +130,10 @@ class AppController:
             try:
                 if cancel.is_set(): raise CancelledError('Cancelled before execution')
                 result = job(self._conn, self._service, progress, cancel)
-                if cancel.is_set(): raise CancelledError('Cancelled')
+                if cancel.is_set():
+                    self._conn.close()
+                    if not isinstance(result, (DownloadResult, UploadResult, FolderTransferResult)):
+                        raise CancelledError('Cancelled')
                 success = True
             except Exception as exc:
                 result = exc
@@ -158,8 +161,12 @@ class AppController:
                     continue
                 _, _, success, result, connected = event
                 if cancel.is_set() and success:
-                    success, result, connected = False, CancelledError('Cancelled'), False
+                    connected = False
                     self._jobs.put(_CLOSE)
+                    # A verified publication must not become a false failure if
+                    # Cancel arrived after the worker completed the transfer.
+                    if not isinstance(result, (DownloadResult, UploadResult, FolderTransferResult)):
+                        success, result = False, CancelledError('Cancelled')
                 self._current = None
                 if not connected or isinstance(result, TransportError): self._session = None
                 if success: on_success(result)

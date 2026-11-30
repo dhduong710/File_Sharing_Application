@@ -107,4 +107,45 @@ class ControllerTests(unittest.TestCase):
         self.assertEqual(results,[])
 
 
-if __name__=='__main__': unittest.main()
+
+    def test_folder_cancel_returns_manifest_and_clears_session(self):
+        import tempfile
+        from pathlib import Path
+        from client.models import FolderTransferResult
+        results=[]; errors=[]; ready=threading.Event(); main=threading.get_ident()
+        with tempfile.TemporaryDirectory() as temp:
+            source=Path(temp)/'source'; source.mkdir(); (source/'data').write_bytes(b'x'*131072)
+            def job(conn,svc,notify,cancel):
+                conn.connect(self.controller.host,self.controller.port)
+                args=dict(username='folder_user',password='folder-password')
+                conn.request('REGISTER',args); conn.request('LOGIN',args)
+                def pause(*values):
+                    ready.set()
+                    cancel.wait(3)
+                return svc.upload_tree(source,'/folder',pause,cancel)
+            job_id=self.controller.submit(job,lambda result:results.append((result,threading.get_ident())),errors.append)
+            self.root.until(ready.is_set)
+            self.controller.cancel(job_id)
+            self.root.until(lambda:results or errors)
+            self.assertEqual(errors,[])
+            result,thread=results[0]
+            self.assertIsInstance(result,FolderTransferResult)
+            self.assertTrue(result.interrupted)
+            self.assertEqual(thread,main)
+            self.assertIsNone(self.controller.session)
+            self.assertFalse(self.controller._conn.connected)
+
+    def test_cancel_after_verified_publication_keeps_truthful_success(self):
+        from pathlib import Path
+        from client.models import DownloadResult
+        results=[]; errors=[]; returned=threading.Event()
+        def job(conn,svc,notify,cancel):
+            returned.set()
+            return DownloadResult(Path('/example'),0,'0'*64)
+        job_id=self.controller.submit(job,results.append,errors.append)
+        self.assertTrue(returned.wait(2))
+        # The worker has completed; its terminal callback is still queued.
+        self.controller.cancel(job_id)
+        self.root.until(lambda:results or errors)
+        self.assertEqual(errors,[])
+        self.assertIsInstance(results[0],DownloadResult)

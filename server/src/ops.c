@@ -19,6 +19,7 @@ static FspCode mkdir_op(Db *db,Session *s,const char *path,cJSON *data) {
     ResourceRef parent; char name[256];
     FspCode code=resolve_parent(db,s,path,&parent,name); if (code!=FSP_OK) return code;
     code=acl_check(db,s->uid,&parent,NEED_WRITE); if (code!=FSP_OK) return code;
+    code=resource_destination_limits(db,&parent,name,0,0); if (code!=FSP_OK) return code;
     Node node; code=node_child(db,parent.id,name,&node);
     if (code==FSP_OK) return FSP_ALREADY_EXISTS;
     if (code!=FSP_NOT_FOUND) return code;
@@ -60,7 +61,7 @@ static FspCode page_entry(Db *db,Session *s,const ResourceRef *ref,Page *page) {
     if (!cJSON_AddItemToArray(page->array,json)) { cJSON_Delete(json); return FSP_IO_ERROR; }
     page->bytes+=bytes; ++page->returned; return FSP_OK;
 }
-static FspCode list_op(Db *db,Session *s,const Request *req,const ResourceRef *dir,cJSON *data) {
+FspCode list_directory(Db *db,Session *s,const Request *req,const ResourceRef *dir,cJSON *data) {
     if (dir->type!=RESOURCE_DIR) return FSP_INVALID_PATH;
     const cJSON *cursor=cJSON_GetObjectItemCaseSensitive(req->args,"cursor"),*limit=cJSON_GetObjectItemCaseSensitive(req->args,"limit");
     Page page={.cursor=cursor?(uint64_t)cursor->valuedouble:0,.limit=limit?(unsigned)limit->valuedouble:FSP_PAGE_DEFAULT};
@@ -123,7 +124,7 @@ FspCode ops_handle(Session *s,Db *db,const Request *req,Reply *out) {
                 if (ref.type!=RESOURCE_DIR) code=FSP_INVALID_PATH;
                 else if (!cJSON_AddStringToObject(data,"cwd",ref.path)) code=FSP_IO_ERROR;
                 else s->cwd=ref;
-            } else if (code==FSP_OK && !strcmp(req->op,"LIST")) code=list_op(db,s,req,&ref,data);
+            } else if (code==FSP_OK && !strcmp(req->op,"LIST")) code=list_directory(db,s,req,&ref,data);
             else if (code==FSP_OK && !strcmp(req->op,"STAT")) {
                 Guard guard={0}; const cJSON *id=cJSON_GetObjectItemCaseSensitive(req->args,"expected_id");
                 if (id) { guard.present=true; guard.id=(uint64_t)id->valuedouble; guard.version=(uint64_t)cJSON_GetObjectItemCaseSensitive(req->args,"expected_version")->valuedouble; }

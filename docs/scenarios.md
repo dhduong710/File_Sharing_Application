@@ -41,3 +41,26 @@ in a wall-clock test; absolute I/O deadline and client slow-trickle/cancellation
 tests exercise the timeout mechanisms. M1 startup tests verify staging/orphan
 cleanup and fail-closed missing references, but do not claim full S23 crash
 injection coverage. GUI layout, file transfer and complete S01–S22 remain M2/M3.
+
+
+## M2 feature evidence
+
+All 21 operations now execute through real C handlers. See tests/test_m2.py,
+tests/test_gui_smoke.py, scripts/demo_m2.py and tests/results/m2.md. The M2 tests
+cover empty/1/65536/65537-byte files, 100 MiB hash equality and bounded memory;
+nested/empty folders and persisted retry manifests; wrong transfer IDs/offsets,
+commit size/hash errors, abort/disconnect cleanup and ambiguous-commit STAT
+reconciliation; all mutations, descendant ACL checks, shared aliases, search
+and log pagination; ACL revocation during upload/download; source mutation,
+local symlinks, and physical depth limits even through aliases.
+
+The real two-client Tk test covers authentication, browser refresh, upload,
+sharing, search/download, rename, activity and responsive cancellation with
+session/cache clearing. Controller tests cover returning a partial folder
+manifest after cancellation and preserving a verified result on late cancel.
+
+These are feature-completion checks, not a blanket PASS for all S01–S26.
+M3 still needs systematic fault injection at storage/publication crash points,
+wall-clock idle/progress deadlines, database busy/disk-full, the full 10,000-node
+and 10 GiB boundaries, plus the complete scenario-by-scenario acceptance record.
+M4 needs the team's own clean builds, live review and release authorization.
