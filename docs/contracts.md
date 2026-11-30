@@ -7,7 +7,7 @@ claim that each teammate ran the tests.
 
 ## Ownership and deliverables
 
-| Owner | Provider interfaces | Next implementation |
+| Owner | Provider interfaces | Implementation responsibility |
 | --- | --- | --- |
 | Dương | common/types/context, net/frame/dispatch/transfer/reservation; Python models/errors/connection/controller/transfer | real dispatcher, listener lifecycle, reservations, transfer engine and panel |
 | Bảo | auth/session/ACL/audit headers and `002_acl_log.sql` | credentials, exact session claims/releases, ACL, audit and panels |
