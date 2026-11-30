@@ -1,29 +1,37 @@
 import unittest
-from mocks.run_module import run_module
+
+from client.errors import FspError
+from support import RunningServer
 
 
-class AclModuleTests(unittest.TestCase):
-    def test_inheritance_revoke_direct_alias_and_guard(self):
-        run_module("acl")
-
-    def test_real_server_sharing(self):
-        from mocks.integration_support import real_server, register_login
-        with real_server() as connect:
-            from client.errors import FspError
-            alice, bob = connect(), connect()
-            register_login(alice, "alice")
-            register_login(bob, "bob")
-            entry = alice.request("MKDIR", {"path": "/docs"})["entry"]
-            alias = f"/shared/alice/{entry['id']}"
-            with self.assertRaises(FspError):
-                bob.request("LIST", {"path": alias})
-            alice.request("ACL_SET", {"path": "/docs", "user": "bob", "access": "read"})
-            self.assertEqual(bob.request("ACL_GET", {"path": alias}), {"access": "read", "grants": []})
-            with self.assertRaises(FspError) as caught:
-                bob.request("MKDIR", {"path": alias + "/child"})
-            self.assertEqual(caught.exception.code, "ACCESS_DENIED")
-            alice.request("ACL_SET", {"path": "/docs", "user": "bob", "access": "read_write"})
-            bob.request("MKDIR", {"path": alias + "/child"})
-            alice.request("ACL_SET", {"path": "/docs", "user": "bob", "access": "none"})
-            with self.assertRaises(FspError):
-                bob.request("LIST", {"path": alias})
+class AclTests(unittest.TestCase):
+    def test_acl_versions_and_invalid_grants(self):
+        with RunningServer() as server:
+            alice, bob = server.connection(), server.connection()
+            try:
+                for conn, name in ((alice, "alice"), (bob, "bob")):
+                    args = {"username": name, "password": "test-password-123"}
+                    conn.request("REGISTER", args)
+                    conn.request("LOGIN", args)
+                entry = alice.request("MKDIR", {"path": "/docs"})["entry"]
+                args = {"path": "/docs", "user": "bob", "access": "read"}
+                for invalid, code in (({"path": "/"}, "INVALID_PATH"),
+                                      ({"user": "alice"}, "INVALID_REQUEST"),
+                                      ({"user": "missing"}, "NOT_FOUND")):
+                    with self.assertRaises(FspError) as error:
+                        alice.request("ACL_SET", {**args, **invalid})
+                    self.assertEqual(error.exception.code, code)
+                guard = {"expected_id": entry["id"], "expected_version": entry["version"]}
+                alice.request("ACL_SET", {**args, **guard})
+                with self.assertRaises(FspError) as error:
+                    alice.request("ACL_SET", {**args, **guard, "access": "none"})
+                self.assertEqual(error.exception.code, "STALE_RESOURCE")
+                alias = f"/shared/alice/{entry['id']}"
+                self.assertEqual(bob.request("ACL_GET", {"path": alias}), {"access": "read", "grants": []})
+                current = alice.request("STAT", {"path": "/docs"})["entry"]
+                self.assertEqual(current["version"], entry["version"] + 1)
+                self.assertEqual(alice.request("ACL_GET", {"path": "/docs"})["grants"],
+                                 [{"user": "bob", "access": "read"}])
+            finally:
+                alice.close()
+                bob.close()

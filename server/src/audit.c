@@ -1,21 +1,20 @@
 #include "audit.h"
 #include "db.h"
+#include "internal.h"
 #include <stdio.h>
 #include <string.h>
 
-static FspCode sql_code(int rc) {
-    switch(rc&255) { case SQLITE_BUSY: case SQLITE_LOCKED: return FSP_SERVER_BUSY; case SQLITE_FULL: return FSP_NO_SPACE; default: return FSP_IO_ERROR; }
-}
 static const char *safe_op(const char *op) {
-    static const char *const allowed[]={"REGISTER","LOGIN","LOGOUT","PING","PWD","CD","LIST","MKDIR","STAT","RENAME","MOVE","COPY","DELETE","SEARCH","ACL_GET","ACL_SET","UPLOAD_INIT","UPLOAD_COMMIT","DOWNLOAD_INIT","TRANSFER_ABORT","TRANSFER_DONE","DISCONNECT","BAD_FRAME","BAD_JSON"};
+    static const char *const allowed[]={"REGISTER","LOGIN","LOGOUT","PING","PWD","CD","LIST","MKDIR","STAT","RENAME","MOVE","COPY","DELETE","SEARCH","ACL_GET","ACL_SET","UPLOAD_INIT","UPLOAD_COMMIT","DOWNLOAD_INIT","TRANSFER_ABORT","TRANSFER_DONE","UPLOAD","DOWNLOAD","INVALID_REQUEST","DISCONNECT","BAD_FRAME","BAD_JSON"};
     if(op) for(size_t i=0;i<sizeof(allowed)/sizeof(*allowed);++i) if(!strcmp(op,allowed[i])) return allowed[i];
     return "UNKNOWN";
 }
 static const char *safe_path(const AuditEvent *e,const char *op) {
     if(!e->uid || !e->path || !strcmp(op,"LOGIN") || !strcmp(op,"REGISTER") || !strcmp(op,"UNKNOWN") || !strcmp(op,"LOGOUT") || !strcmp(op,"PING") || !strcmp(op,"BAD_JSON") || !strcmp(op,"BAD_FRAME")) return NULL;
-    if(strlen(e->path)>FSP_PATH_MAX) return NULL;
-    for(const unsigned char *p=(const unsigned char *)e->path;*p;++p) if(*p<32 || *p==127) return NULL;
-    return e->path; /* Caller provides a sanitized logical path, never raw arguments. */
+    size_t length=strlen(e->path);
+    if(length>FSP_PATH_MAX || !valid_utf8((const unsigned char *)e->path,length)) return NULL;
+    for(const unsigned char *p=(const unsigned char *)e->path;*p;++p) if(*p<32 || *p==127 || (*p==0xc2 && p[1]>=0x80 && p[1]<=0x9f)) return NULL;
+    return e->path;
 }
 FspCode audit_write(Db *db,const AuditEvent *e) {
     const char *op=safe_op(e->op),*path=safe_path(e,op);

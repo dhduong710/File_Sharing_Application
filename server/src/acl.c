@@ -1,13 +1,11 @@
 #include "acl.h"
 #include "db.h"
+#include "internal.h"
 #include "resource.h"
 #include "path.h"
 #include "fsp_context.h"
 #include <string.h>
 
-static FspCode sql_code(int rc) {
-    switch(rc & 255) { case SQLITE_BUSY: case SQLITE_LOCKED: return FSP_SERVER_BUSY; case SQLITE_FULL: return FSP_NO_SPACE; default: return FSP_IO_ERROR; }
-}
 static const char *access_name(Access a) {
     switch(a) { case ACCESS_OWNER: return "owner"; case ACCESS_READ_WRITE: return "read_write"; case ACCESS_READ: return "read"; case ACCESS_INHERIT: return "inherit"; default: return "none"; }
 }
@@ -119,7 +117,8 @@ FspCode acl_set(Db *db,uint64_t uid,const ResourceRef *r,const char *user,Access
     if(code!=FSP_OK) return code;
     Node node={0}; code=node_by_id(db,r->id,&node);
     if(code!=FSP_OK) return code;
-    if(!node.parent_id || node.owner_id!=uid) return FSP_INVALID_REQUEST;
+    if(!node.parent_id) return FSP_INVALID_PATH;
+    if(node.owner_id!=uid) return FSP_ACCESS_DENIED;
     if(node.version>=FSP_JSON_MAX) return FSP_LIMIT_EXCEEDED;
     sqlite3 *sql=db_sql(db); sqlite3_stmt *st=NULL;
     int rc=sqlite3_prepare_v2(sql,"SELECT id FROM users WHERE username=?",-1,&st,NULL);
@@ -142,7 +141,7 @@ FspCode acl_set(Db *db,uint64_t uid,const ResourceRef *r,const char *user,Access
     if(rc==SQLITE_OK) rc=sqlite3_bind_int64(st,1,(sqlite3_int64)r->id);
     if(rc==SQLITE_OK) rc=sqlite3_step(st);
     sqlite3_finalize(st);
-    if(rc!=SQLITE_DONE || sqlite3_changes(sql)!=1) { code=sql_code(rc); goto rollback; }
+    if(rc!=SQLITE_DONE || sqlite3_changes(sql)!=1) { code=rc==SQLITE_DONE?FSP_IO_ERROR:sql_code(rc); goto rollback; }
     code=db_commit(db); if(code==FSP_OK) return code;
 rollback: db_rollback(db); return code;
 }
@@ -151,9 +150,8 @@ FspCode acl_handle(Session *s,Db *db,const Request *req,Reply *out) {
     if(!s->uid) return out->code=FSP_AUTH_REQUIRED;
     const char *path=cJSON_GetStringValue(cJSON_GetObjectItemCaseSensitive(req->args,"path"));
     if(!path) return out->code=FSP_INVALID_REQUEST;
-    ResourceRef ref={0}; Guard guard={0};
-    const cJSON *id=cJSON_GetObjectItemCaseSensitive(req->args,"expected_id"), *version=cJSON_GetObjectItemCaseSensitive(req->args,"expected_version");
-    if(id && version) { guard.present=true; guard.id=(uint64_t)cJSON_GetNumberValue(id); guard.version=(uint64_t)cJSON_GetNumberValue(version); }
+    ResourceRef ref={0};
+    Guard guard=request_guard(req);
     namespace_lock();
     FspCode code=resolve(db,s,path,&ref);
     if(code==FSP_OK) code=guard_check(&ref,&guard);

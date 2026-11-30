@@ -1,6 +1,7 @@
 #include "auth.h"
 #include "session.h"
 #include "db.h"
+#include "internal.h"
 #include "resource.h"
 #include "fsp_context.h"
 #include <openssl/evp.h>
@@ -10,32 +11,15 @@
 #include <stdio.h>
 #include <string.h>
 
-static FspCode sql_code(int rc) {
-    switch (rc & 255) {
-        case SQLITE_BUSY: case SQLITE_LOCKED: return FSP_SERVER_BUSY;
-        case SQLITE_FULL: return FSP_NO_SPACE;
-        default: return FSP_IO_ERROR;
-    }
-}
 static bool valid_user(const char *s) {
     if (!s || strlen(s) < 3 || strlen(s) > FSP_USER_MAX) return false;
     for (; *s; ++s) if (!(*s >= 'a' && *s <= 'z') && !(*s >= '0' && *s <= '9') && *s != '_') return false;
     return true;
 }
 static bool valid_password(const char *s) {
-    if (!s || strlen(s) < 8 || strlen(s) > FSP_PASSWORD_MAX) return false;
-    const unsigned char *p = (const unsigned char *)s;
-    while (*p) {
-        unsigned c = *p++, n, cp, min;
-        if (c < 128) continue;
-        if (c >= 0xc2 && c <= 0xdf) { n=1; cp=c&31; min=128; }
-        else if (c >= 0xe0 && c <= 0xef) { n=2; cp=c&15; min=2048; }
-        else if (c >= 0xf0 && c <= 0xf4) { n=3; cp=c&7; min=65536; }
-        else return false;
-        while (n--) { if ((*p & 0xc0) != 0x80) return false; cp=(cp<<6)|(*p++&63); }
-        if (cp<min || cp>0x10ffff || (cp>=0xd800 && cp<=0xdfff)) return false;
-    }
-    return true;
+    if (!s) return false;
+    size_t n = strlen(s);
+    return n >= 8 && n <= FSP_PASSWORD_MAX && valid_utf8((const unsigned char *)s, n);
 }
 static bool derive(const char *pw, const unsigned char *salt, int iterations, unsigned char *hash) {
     return PKCS5_PBKDF2_HMAC(pw, (int)strlen(pw), salt, 16, iterations, EVP_sha256(), 32, hash) == 1;
@@ -60,7 +44,7 @@ FspCode auth_register(Db *db, const char *user, const char *pw, uint64_t *uid) {
     int ext = sqlite3_extended_errcode(sql);
     sqlite3_finalize(stmt);
     if (rc != SQLITE_DONE) {
-        code = ext == SQLITE_CONSTRAINT_UNIQUE ? FSP_ALREADY_EXISTS : sql_code(rc);
+        code = ext == SQLITE_CONSTRAINT_UNIQUE ? FSP_ALREADY_EXISTS : (rc & 255) == SQLITE_CONSTRAINT ? FSP_IO_ERROR : sql_code(rc);
         goto rollback;
     }
     uint64_t id = (uint64_t)sqlite3_last_insert_rowid(sql);
@@ -108,8 +92,9 @@ FspCode auth_login(Db *db, Session *s, const char *user, const char *pw) {
     namespace_unlock();
     if (code != FSP_OK) goto done;
     if (root.owner_id != uid || root.parent_id || root.type != RESOURCE_DIR) { code=FSP_IO_ERROR; goto done; }
-    ResourceRef cwd = {.kind=REF_REAL,.id=root.id,.owner_id=uid,.version=root.version,.type=RESOURCE_DIR};
-    strcpy(cwd.owner,user); strcpy(cwd.path,"/");
+    ResourceRef cwd;
+    code = ref_from_node(&root,"/",0,&cwd);
+    if (code != FSP_OK) goto done;
     code = session_claim(s,uid,user);
     if (code == FSP_OK) { s->cwd=cwd; s->state=IDLE; }
 done:

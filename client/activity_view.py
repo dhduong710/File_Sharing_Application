@@ -1,90 +1,61 @@
-from tkinter import ttk, StringVar
+from tkinter import ttk
 
-from .controller import AppController
+from .ui_common import Panel
 
 
-class ActivityView(ttk.Frame):
-    def __init__(self, parent, controller: AppController):
-        super().__init__(parent)
-        self.controller = controller
-        self.status = StringVar(master=self, value="Sign in to view activity.")
+class ActivityView(Panel):
+    def __init__(self, parent, controller):
+        super().__init__(parent, controller)
         self.cursor = None
-        self.session_id = None
         self.generation = 0
-        self.refresh_button = ttk.Button(self, text="Refresh", command=self.refresh)
-        self.refresh_button.grid(row=0, column=0, sticky="w")
-        self.next_button = ttk.Button(self, text="Next page", command=self._next)
-        self.next_button.grid(row=0, column=1, sticky="w")
-        columns = ("ts_utc", "op", "path", "outcome", "code", "bytes")
-        self.rows = ttk.Treeview(self, columns=columns, show="headings", height=8)
-        for col, title in zip(columns, ("Time (UTC)", "Operation", "Path", "Outcome", "Error", "Bytes")):
-            self.rows.heading(col, text=title)
-            self.rows.column(col, width=140 if col in ("ts_utc", "path") else 85)
-        scroll = ttk.Scrollbar(self, orient="vertical", command=self.rows.yview)
-        self.rows.configure(yscrollcommand=scroll.set)
-        self.rows.grid(row=1, column=0, columnspan=2, sticky="nsew")
-        scroll.grid(row=1, column=2, sticky="ns")
-        ttk.Label(self, textvariable=self.status).grid(row=2, column=0, columnspan=2, sticky="w")
-        self.columnconfigure(1, weight=1)
-        self.rowconfigure(1, weight=1)
-        self._tick()
+        bar = ttk.Frame(self)
+        bar.pack(fill="x")
+        ttk.Button(bar, text="Refresh activity", command=self.refresh).pack(side="left")
+        ttk.Button(bar, text="More", command=self.more).pack(side="left", padx=6)
+        self.fields = ("ts_utc", "op", "path", "outcome", "code", "bytes")
+        table = ttk.Frame(self)
+        table.pack(fill="both", expand=True, pady=8)
+        self.tree = ttk.Treeview(table, columns=self.fields, show="headings")
+        titles = ("Time (UTC)", "Operation", "Path", "Outcome", "Error", "Bytes")
+        for field, title in zip(self.fields, titles):
+            self.tree.heading(field, text=title)
+            self.tree.column(field, width=155 if field in ("ts_utc", "path") else 100)
+        scrollbar = ttk.Scrollbar(table, orient="vertical", command=self.tree.yview)
+        self.tree.configure(yscrollcommand=scrollbar.set)
+        self.tree.pack(side="left", fill="both", expand=True)
+        scrollbar.pack(side="right", fill="y")
+        ttk.Label(self, textvariable=self.status).pack(anchor="w")
 
-    def _clear(self):
-        for row in self.rows.get_children():
-            self.rows.delete(row)
-        self.cursor = None
-
-    def _tick(self):
-        session = self.controller.session
-        sid = session["session_id"] if session else None
-        if sid != self.session_id:
-            self.session_id = sid
-            self.generation += 1
-            self._clear()
-            self.status.set("Click Refresh to view activity." if sid else "Sign in to view activity.")
-        idle = bool(sid and not self.controller.is_busy())
-        self.refresh_button.configure(state="normal" if idle else "disabled")
-        self.next_button.configure(state="normal" if idle and self.cursor is not None else "disabled")
-        self.after(100, self._tick)
-
-    def refresh(self) -> None:
-        self._load(0)
-
-    def _next(self):
-        if self.cursor is not None:
-            self._load(self.cursor)
-
-    def _load(self, cursor):
-        session = self.controller.session
-        if not session or self.controller.is_busy():
-            return
-        sid = session["session_id"]
-        if sid != self.session_id:
-            self.session_id = sid
-            self._clear()
+    def clear(self):
         self.generation += 1
-        generation = self.generation
-        self.status.set("Loading activity…")
+        self.tree.delete(*self.tree.get_children())
+        self.cursor = None
+        self.status.set("")
 
-        def current():
-            active = self.controller.session
-            return active and active["session_id"] == sid and generation == self.generation
+    def refresh(self):
+        self.load(0, reset=True)
+
+    def more(self):
+        if self.cursor is not None:
+            self.load(self.cursor, reset=False)
+
+    def load(self, cursor, reset):
+        if not self.ready():
+            return
+        generation = self.generation
+        sid = self.controller.session["session_id"]
 
         def success(data):
-            if not current():
+            session = self.controller.session
+            if generation != self.generation or not session or session["session_id"] != sid:
                 return
-            self._clear()
-            for row in data["entries"]:
-                values = tuple("" if row[key] is None else row[key] for key in ("ts_utc", "op", "path", "outcome", "code", "bytes"))
-                self.rows.insert("", "end", values=values)
+            if reset:
+                self.tree.delete(*self.tree.get_children())
+            for entry in data["entries"]:
+                values = tuple("" if entry[key] is None else entry[key] for key in self.fields)
+                self.tree.insert("", "end", values=values)
             self.cursor = data["next_cursor"]
-            self.status.set(f"Showing {len(data['entries'])} entries from offset {cursor}.")
+            self.status.set("More entries available" if self.cursor is not None else "End of activity")
 
-        def error(exc):
-            if current():
-                self.status.set(str(exc))
-
-        try:
-            self.controller.submit(lambda conn, svc, progress, cancel: conn.request("LOG_LIST", {"cursor": cursor, "limit": 100}), success, error)
-        except RuntimeError as exc:
-            error(exc)
+        args = {"cursor": cursor, "limit": 100}
+        self.submit(lambda conn, svc, progress, cancel: conn.request("LOG_LIST", args), success)
